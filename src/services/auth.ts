@@ -1,23 +1,40 @@
-import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  User,
-} from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import type { Auth, GoogleAuthProvider, User } from 'firebase/auth';
 
 export const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+let cachedAuthCtx: {
+  auth: Auth;
+  provider: GoogleAuthProvider;
+  authMod: typeof import('firebase/auth');
+} | null = null;
+let initPromise: Promise<{
+  auth: Auth;
+  provider: GoogleAuthProvider;
+  authMod: typeof import('firebase/auth');
+}> | null = null;
 
-const provider = new GoogleAuthProvider();
-for (const scope of SCOPES) {
-  provider.addScope(scope);
+async function ensureFirebaseAuth() {
+  if (cachedAuthCtx) return cachedAuthCtx;
+  if (!initPromise) {
+    initPromise = (async () => {
+      const [{ initializeApp }, authMod, { default: firebaseConfig }] = await Promise.all([
+        import('firebase/app'),
+        import('firebase/auth'),
+        import('../../firebase-applet-config.json'),
+      ]);
+      const app = initializeApp(firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const provider = new authMod.GoogleAuthProvider();
+      for (const scope of SCOPES) {
+        provider.addScope(scope);
+      }
+      provider.setCustomParameters({ prompt: 'select_account consent' });
+      cachedAuthCtx = { auth, provider, authMod };
+      return cachedAuthCtx;
+    })();
+  }
+  return initPromise;
 }
-provider.setCustomParameters({ prompt: 'select_account consent' });
 
 let isSigningIn = false;
 // Keep OAuth access token strictly in memory — never persist in localStorage/sessionStorage.
@@ -27,21 +44,37 @@ export const initAuth = (
   onAuthSuccess?: (user: User, token: string) => void,
   onUserSignedOut?: (user: User | null) => void
 ) => {
-  return onAuthStateChanged(auth, (user: User | null) => {
-    if (user && cachedAccessToken) {
-      onAuthSuccess?.(user, cachedAccessToken);
-    } else if (!isSigningIn) {
-      cachedAccessToken = null;
-      onUserSignedOut?.(user);
-    }
-  });
+  let cancelled = false;
+  let unsubscribe: (() => void) | undefined;
+
+  ensureFirebaseAuth()
+    .then(({ auth, authMod }) => {
+      if (cancelled) return;
+      unsubscribe = authMod.onAuthStateChanged(auth, (user: User | null) => {
+        if (user && cachedAccessToken) {
+          onAuthSuccess?.(user, cachedAccessToken);
+        } else if (!isSigningIn) {
+          cachedAccessToken = null;
+          onUserSignedOut?.(user);
+        }
+      });
+    })
+    .catch((err) => {
+      console.error('Lazy Firebase Auth init failed:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsubscribe?.();
+  };
 };
 
 export const googleSignIn = async (): Promise<{ user: User; accessToken: string }> => {
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const { auth, provider, authMod } = await ensureFirebaseAuth();
+    const result = await authMod.signInWithPopup(auth, provider);
+    const credential = authMod.GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('NO_DRIVE_TOKEN: Google did not return a Drive access token.');
     }
@@ -105,6 +138,7 @@ export const clearAccessToken = (): void => {
 };
 
 export const logout = async (): Promise<void> => {
+  const { auth } = await ensureFirebaseAuth();
   await auth.signOut();
   cachedAccessToken = null;
 };

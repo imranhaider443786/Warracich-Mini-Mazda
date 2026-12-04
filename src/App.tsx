@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { User } from 'firebase/auth';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   BookOpen,
   CheckCircle2,
@@ -17,24 +17,11 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { BiltyMaker } from './components/BiltyMaker';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Dashboard } from './components/Dashboard';
-import { DriveSettings } from './components/DriveSettings';
-import { DriverRegister } from './components/DriverRegister';
-import { OrderRegister } from './components/OrderRegister';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { Rooznamcha } from './components/Rooznamcha';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { TRANSLATIONS } from './i18n';
-import {
-  clearAccessToken,
-  formatAuthError,
-  getAccessToken,
-  googleSignIn,
-  initAuth,
-  logout,
-} from './services/auth';
 import {
   deleteDriveFile,
   downloadDriveBackup,
@@ -53,9 +40,34 @@ import {
   loadLedgerFromIndexedDb,
   mergeImportedDriverSheets,
   migrateStationerySettings,
+  readQuickLedgerSnapshot,
   removePendingPdf,
   saveLedgerToIndexedDb,
 } from './services/offlineDb';
+
+const BiltyMaker = lazy(() =>
+  import('./components/BiltyMaker').then((m) => ({ default: m.BiltyMaker }))
+);
+const DriveSettings = lazy(() =>
+  import('./components/DriveSettings').then((m) => ({ default: m.DriveSettings }))
+);
+const DriverRegister = lazy(() =>
+  import('./components/DriverRegister').then((m) => ({ default: m.DriverRegister }))
+);
+const OrderRegister = lazy(() =>
+  import('./components/OrderRegister').then((m) => ({ default: m.OrderRegister }))
+);
+const Rooznamcha = lazy(() =>
+  import('./components/Rooznamcha').then((m) => ({ default: m.Rooznamcha }))
+);
+
+let authModulePromise: Promise<typeof import('./services/auth')> | null = null;
+function loadAuthModule() {
+  if (!authModulePromise) {
+    authModulePromise = import('./services/auth');
+  }
+  return authModulePromise;
+}
 import {
   AddaSettings,
   BiltyRecord,
@@ -114,9 +126,11 @@ export default function App() {
   subViewRef.current = subView;
   mobileMenuOpenRef.current = mobileMenuOpen;
 
-  // Core offline-first ledger state
+  // Core offline-first ledger state (hydrates synchronously from quick cache so UI opens instantaneously)
   const [dbReady, setDbReady] = useState(false);
-  const [ledger, setLedger] = useState<LedgerDatabase>(() => createEmptyDatabase());
+  const [ledger, setLedger] = useState<LedgerDatabase>(
+    () => readQuickLedgerSnapshot() ?? createEmptyDatabase()
+  );
   const [pendingPdfs, setPendingPdfs] = useState<PendingPdfJob[]>([]);
 
   // Auth & Google Drive state
@@ -276,18 +290,65 @@ export default function App() {
   );
 
   useEffect(() => {
-    const unsub = initAuth(
-      (signedInUser) => {
-        setUser(signedInUser);
-        setHasToken(!!getAccessToken());
-      },
-      (firebaseUser) => {
-        setUser(firebaseUser);
-        setHasToken(false);
-        folderTreeRef.current = null;
+    let cancelled = false;
+    let unsub: (() => void) | undefined;
+
+    const startAuth = () => {
+      if (cancelled) return;
+      loadAuthModule()
+        .then((authMod) => {
+          if (cancelled) return;
+          unsub = authMod.initAuth(
+            (signedInUser) => {
+              setUser(signedInUser);
+              setHasToken(!!authMod.getAccessToken());
+            },
+            (firebaseUser) => {
+              setUser(firebaseUser);
+              setHasToken(false);
+              folderTreeRef.current = null;
+            }
+          );
+        })
+        .catch(() => {});
+    };
+
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      idleId = idleWin.requestIdleCallback(startAuth, { timeout: 1200 });
+    } else {
+      timeoutId = window.setTimeout(startAuth, 250);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof idleWin.cancelIdleCallback === 'function') {
+        idleWin.cancelIdleCallback(idleId);
       }
-    );
-    return () => unsub();
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+      unsub?.();
+    };
+  }, []);
+
+  // Warm lazy-loaded workspace tabs quietly in the background after initial paint
+  useEffect(() => {
+    const prefetch = () => {
+      import('./components/DriverRegister').catch(() => {});
+      import('./components/OrderRegister').catch(() => {});
+      import('./components/Rooznamcha').catch(() => {});
+      import('./components/BiltyMaker').catch(() => {});
+      import('./components/DriveSettings').catch(() => {});
+    };
+    const timer = window.setTimeout(prefetch, 900);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const getOrInitFolderTree = useCallback(
@@ -301,7 +362,8 @@ export default function App() {
   );
 
   const handleRefreshDriveFiles = useCallback(async () => {
-    const token = getAccessToken();
+    const authMod = await loadAuthModule();
+    const token = authMod.getAccessToken();
     if (!token || !isOnline) return;
     try {
       const tree = await getOrInitFolderTree(token, ledger.settings.driveFolderName);
@@ -309,7 +371,7 @@ export default function App() {
       setDriveFiles(files);
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'AUTH_EXPIRED') {
-        clearAccessToken();
+        authMod.clearAccessToken();
         setHasToken(false);
       }
     }
@@ -332,7 +394,8 @@ export default function App() {
 
   const handleSyncToDrive = useCallback(
     async (confirmedOverwrite = false) => {
-      const token = getAccessToken();
+      const authMod = await loadAuthModule();
+      const token = authMod.getAccessToken();
       if (!token || !isOnline || isSyncingRef.current) return;
 
       isSyncingRef.current = true;
@@ -395,7 +458,7 @@ export default function App() {
         );
       } catch (err: unknown) {
         if (err instanceof Error && err.message === 'AUTH_EXPIRED') {
-          clearAccessToken();
+          authMod.clearAccessToken();
           setHasToken(false);
           notify(
             lang === 'ur'
@@ -445,12 +508,13 @@ export default function App() {
 
   const handleGoogleLogin = async () => {
     setAuthError(null);
+    const authMod = await loadAuthModule();
     let result: { user: User; accessToken: string };
     try {
-      result = await googleSignIn();
+      result = await authMod.googleSignIn();
     } catch (err) {
       console.error('Google Sign-In error:', err);
-      const formatted = formatAuthError(err, lang);
+      const formatted = authMod.formatAuthError(err, lang);
       setAuthError(formatted);
       notify(formatted, 'error');
       return;
@@ -523,7 +587,8 @@ export default function App() {
   };
 
   const handleGoogleLogout = async () => {
-    await logout();
+    const authMod = await loadAuthModule();
+    await authMod.logout();
     setUser(null);
     setHasToken(false);
     setAuthError(null);
@@ -533,7 +598,8 @@ export default function App() {
   };
 
   const handleRestoreFromDrive = async () => {
-    const token = getAccessToken();
+    const authMod = await loadAuthModule();
+    const token = authMod.getAccessToken();
     if (!token || !isOnline) return;
     setIsSyncing(true);
     try {
@@ -582,7 +648,8 @@ export default function App() {
   };
 
   const handleFlushPendingPdfs = async () => {
-    const token = getAccessToken();
+    const authMod = await loadAuthModule();
+    const token = authMod.getAccessToken();
     if (!token || !isOnline) return;
     setIsSyncing(true);
     try {
@@ -605,7 +672,8 @@ export default function App() {
   };
 
   const handleDeleteDriveFile = async (fileId: string) => {
-    const token = getAccessToken();
+    const authMod = await loadAuthModule();
+    const token = authMod.getAccessToken();
     if (!token || !isOnline) return;
     setIsSyncing(true);
     try {
@@ -625,7 +693,8 @@ export default function App() {
     filename: string,
     blob: Blob
   ) => {
-    const token = getAccessToken();
+    const authMod = await loadAuthModule();
+    const token = authMod.getAccessToken();
     if (isOnline && token) {
       setIsSyncing(true);
       try {
@@ -642,7 +711,7 @@ export default function App() {
         return;
       } catch (err: unknown) {
         if (err instanceof Error && err.message === 'AUTH_EXPIRED') {
-          clearAccessToken();
+          authMod.clearAccessToken();
           setHasToken(false);
         }
       } finally {
@@ -1245,123 +1314,115 @@ export default function App() {
           )}
 
           <main className="print-main-reset mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 pb-24 sm:p-6 lg:pb-6">
-            {!dbReady ? (
-              <div className="space-y-4">
-                <div className="h-10 w-64 animate-pulse rounded-lg bg-slate-200" />
-                <div className="h-48 w-full animate-pulse rounded-xl bg-slate-200" />
-                <div className="h-64 w-full animate-pulse rounded-xl bg-slate-200" />
-              </div>
-            ) : (
-              <>
-                {activeTab === 'dashboard' && (
-                  <Dashboard
-                    lang={lang}
-                    drivers={ledger.drivers}
-                    orders={ledger.orders}
-                    bilties={ledger.bilties}
-                    rooznamcha={ledger.rooznamcha}
-                    onNavigate={handleDashboardNavigate}
-                  />
-                )}
-
-                {activeTab === 'drivers' && (
-                  <DriverRegister
-                    drivers={ledger.drivers}
-                    contacts={contactsDirectory}
-                    settings={ledger.settings}
-                    lang={lang}
-                    autoStartWizard={startWizardTab === 'drivers'}
-                    externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
-                    onSubViewChange={(next, opts) => handleSubViewChange('drivers', next, opts)}
-                    onWizardClosed={() => setStartWizardTab(null)}
-                    onAddDriver={handleAddDriver}
-                    onUpdateDriver={handleUpdateDriver}
-                    onDeleteDriver={handleDeleteDriver}
-                    onSavePdfToDrive={handleSavePdfToDrive}
-                    onNotify={notify}
-                  />
-                )}
-
-                {activeTab === 'orders' && (
-                  <OrderRegister
-                    orders={ledger.orders}
-                    contacts={contactsDirectory}
-                    lang={lang}
-                    autoStartWizard={startWizardTab === 'orders'}
-                    externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
-                    onSubViewChange={(next, opts) => handleSubViewChange('orders', next, opts)}
-                    onWizardClosed={() => setStartWizardTab(null)}
-                    onAddOrder={handleAddOrder}
-                    onUpdateOrder={handleUpdateOrder}
-                    onDeleteOrder={handleDeleteOrder}
-                    onNotify={notify}
-                  />
-                )}
-
-                {activeTab === 'rooznamcha' && (
-                  <Rooznamcha
-                    entries={ledger.rooznamcha}
-                    settings={ledger.settings}
-                    lang={lang}
-                    autoStartWizard={startWizardTab === 'rooznamcha'}
-                    externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
-                    onSubViewChange={(next, opts) => handleSubViewChange('rooznamcha', next, opts)}
-                    onWizardClosed={() => setStartWizardTab(null)}
-                    onAddEntry={handleAddRooznamcha}
-                    onUpdateEntry={handleUpdateRooznamcha}
-                    onDeleteEntry={handleDeleteRooznamcha}
-                    onSavePdfToDrive={handleSavePdfToDrive}
-                    onNotify={notify}
-                  />
-                )}
-
-                {activeTab === 'bilty' && (
-                  <BiltyMaker
-                    bilties={ledger.bilties}
-                    drivers={ledger.drivers}
-                    settings={ledger.settings}
-                    lang={lang}
-                    autoStartWizard={startWizardTab === 'bilty'}
-                    externalSubView={
-                      subView === 'wizard' || subView === 'list' || subView === 'preview'
-                        ? subView
-                        : undefined
-                    }
-                    onSubViewChange={(next, opts) => handleSubViewChange('bilty', next, opts)}
-                    onWizardClosed={() => setStartWizardTab(null)}
-                    onSaveBilty={handleSaveBilty}
-                    onUpdateBilty={handleUpdateBilty}
-                    onDeleteBilty={handleDeleteBilty}
-                    onSavePdfToDrive={handleSavePdfToDrive}
-                    onNotify={notify}
-                  />
-                )}
-
-                {activeTab === 'drive' && (
-                  <DriveSettings
-                    lang={lang}
-                    isOnline={isOnline}
-                    user={user}
-                    hasToken={hasToken}
-                    isSyncing={isSyncing}
-                    authError={authError}
-                    syncMeta={ledger.syncMeta}
-                    pendingPdfs={pendingPdfs}
-                    driveFiles={driveFiles}
-                    settings={ledger.settings}
-                    onGoogleLogin={handleGoogleLogin}
-                    onGoogleLogout={handleGoogleLogout}
-                    onSyncNow={handleSyncToDrive}
-                    onRestoreFromDrive={handleRestoreFromDrive}
-                    onRefreshDriveFiles={handleRefreshDriveFiles}
-                    onFlushPendingPdfs={handleFlushPendingPdfs}
-                    onDeleteDriveFile={handleDeleteDriveFile}
-                    onUpdateSettings={handleUpdateSettings}
-                    onNotify={notify}
-                  />
-                )}
-              </>
+            {activeTab === 'dashboard' && (
+              <Dashboard
+                lang={lang}
+                drivers={ledger.drivers}
+                orders={ledger.orders}
+                bilties={ledger.bilties}
+                rooznamcha={ledger.rooznamcha}
+                onNavigate={handleDashboardNavigate}
+              />
             )}
+
+            <Suspense fallback={null}>
+              {activeTab === 'drivers' && (
+                <DriverRegister
+                  drivers={ledger.drivers}
+                  contacts={contactsDirectory}
+                  settings={ledger.settings}
+                  lang={lang}
+                  autoStartWizard={startWizardTab === 'drivers'}
+                  externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
+                  onSubViewChange={(next, opts) => handleSubViewChange('drivers', next, opts)}
+                  onWizardClosed={() => setStartWizardTab(null)}
+                  onAddDriver={handleAddDriver}
+                  onUpdateDriver={handleUpdateDriver}
+                  onDeleteDriver={handleDeleteDriver}
+                  onSavePdfToDrive={handleSavePdfToDrive}
+                  onNotify={notify}
+                />
+              )}
+
+              {activeTab === 'orders' && (
+                <OrderRegister
+                  orders={ledger.orders}
+                  contacts={contactsDirectory}
+                  lang={lang}
+                  autoStartWizard={startWizardTab === 'orders'}
+                  externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
+                  onSubViewChange={(next, opts) => handleSubViewChange('orders', next, opts)}
+                  onWizardClosed={() => setStartWizardTab(null)}
+                  onAddOrder={handleAddOrder}
+                  onUpdateOrder={handleUpdateOrder}
+                  onDeleteOrder={handleDeleteOrder}
+                  onNotify={notify}
+                />
+              )}
+
+              {activeTab === 'rooznamcha' && (
+                <Rooznamcha
+                  entries={ledger.rooznamcha}
+                  settings={ledger.settings}
+                  lang={lang}
+                  autoStartWizard={startWizardTab === 'rooznamcha'}
+                  externalSubView={subView === 'wizard' || subView === 'list' ? subView : 'list'}
+                  onSubViewChange={(next, opts) => handleSubViewChange('rooznamcha', next, opts)}
+                  onWizardClosed={() => setStartWizardTab(null)}
+                  onAddEntry={handleAddRooznamcha}
+                  onUpdateEntry={handleUpdateRooznamcha}
+                  onDeleteEntry={handleDeleteRooznamcha}
+                  onSavePdfToDrive={handleSavePdfToDrive}
+                  onNotify={notify}
+                />
+              )}
+
+              {activeTab === 'bilty' && (
+                <BiltyMaker
+                  bilties={ledger.bilties}
+                  drivers={ledger.drivers}
+                  settings={ledger.settings}
+                  lang={lang}
+                  autoStartWizard={startWizardTab === 'bilty'}
+                  externalSubView={
+                    subView === 'wizard' || subView === 'list' || subView === 'preview'
+                      ? subView
+                      : undefined
+                  }
+                  onSubViewChange={(next, opts) => handleSubViewChange('bilty', next, opts)}
+                  onWizardClosed={() => setStartWizardTab(null)}
+                  onSaveBilty={handleSaveBilty}
+                  onUpdateBilty={handleUpdateBilty}
+                  onDeleteBilty={handleDeleteBilty}
+                  onSavePdfToDrive={handleSavePdfToDrive}
+                  onNotify={notify}
+                />
+              )}
+
+              {activeTab === 'drive' && (
+                <DriveSettings
+                  lang={lang}
+                  isOnline={isOnline}
+                  user={user}
+                  hasToken={hasToken}
+                  isSyncing={isSyncing}
+                  authError={authError}
+                  syncMeta={ledger.syncMeta}
+                  pendingPdfs={pendingPdfs}
+                  driveFiles={driveFiles}
+                  settings={ledger.settings}
+                  onGoogleLogin={handleGoogleLogin}
+                  onGoogleLogout={handleGoogleLogout}
+                  onSyncNow={handleSyncToDrive}
+                  onRestoreFromDrive={handleRestoreFromDrive}
+                  onRefreshDriveFiles={handleRefreshDriveFiles}
+                  onFlushPendingPdfs={handleFlushPendingPdfs}
+                  onDeleteDriveFile={handleDeleteDriveFile}
+                  onUpdateSettings={handleUpdateSettings}
+                  onNotify={notify}
+                />
+              )}
+            </Suspense>
           </main>
         </div>
       </div>

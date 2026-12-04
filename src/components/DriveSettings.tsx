@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User } from 'firebase/auth';
+import React, { useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   DownloadCloud,
   ExternalLink,
@@ -70,6 +70,10 @@ export const DriveSettings: React.FC<DriveSettingsProps> = ({
   const [formSettings, setFormSettings] = useState<AddaSettings>(settings);
   const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
   const [confirmDeleteFile, setConfirmDeleteFile] = useState<DriveFileItem | null>(null);
+
+  useEffect(() => {
+    setFormSettings(settings);
+  }, [settings]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,12 +197,12 @@ export const DriveSettings: React.FC<DriveSettingsProps> = ({
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
             disabled={!hasToken || !isOnline || isSyncing}
             onClick={() => onSyncNow(false)}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 whitespace-nowrap"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-40 whitespace-nowrap sm:w-auto"
           >
             <UploadCloud className="h-4 w-4" />
             {isSyncing ? t.syncing : t.syncBackupNow}
@@ -209,7 +213,7 @@ export const DriveSettings: React.FC<DriveSettingsProps> = ({
             type="button"
             disabled={!hasToken || !isOnline || isSyncing}
             onClick={() => setConfirmRestoreOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap sm:w-auto"
           >
             <DownloadCloud className="h-4 w-4" />
             {t.restoreFromDrive}
@@ -219,7 +223,7 @@ export const DriveSettings: React.FC<DriveSettingsProps> = ({
             type="button"
             disabled={!hasToken || !isOnline || isSyncing}
             onClick={onRefreshDriveFiles}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap sm:w-auto"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
             {t.refreshDriveFiles}
@@ -648,7 +652,7 @@ export const DriveSettings: React.FC<DriveSettingsProps> = ({
         <div className="flex justify-end border-t border-slate-100 pt-4">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:w-auto"
           >
             <Save className="h-4 w-4" />
             {t.saveSettingsBtn}

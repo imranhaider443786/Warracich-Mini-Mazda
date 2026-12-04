@@ -12,6 +12,7 @@ import {
   Search,
   Trash2,
   UploadCloud,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -27,7 +28,7 @@ import {
   Language,
   PdfFolderCategory,
 } from '../types';
-import { downloadBlobLocally, generateBiltyPdfBlob } from '../services/pdfGenerator';
+import { downloadBlobLocally } from '../utils/download';
 import { ConfirmModal } from './ConfirmModal';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { OfficialBiltySheet } from './OfficialBiltySheet';
@@ -100,6 +101,14 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
       setSubTab('wizard');
     }
   }, [autoStartWizard]);
+
+  useEffect(() => {
+    setPreviewRecord((prev) => {
+      if (bilties.length === 0) return null;
+      if (!prev) return bilties[0];
+      return bilties.find((b) => b.id === prev.id) || bilties[0];
+    });
+  }, [bilties]);
 
   useEffect(() => {
     if (!externalSubView) return;
@@ -398,6 +407,7 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
   const handleExportPdf = async (record: BiltyRecord, saveToDrive: boolean) => {
     setIsExportingPdf(true);
     try {
+      const { generateBiltyPdfBlob } = await import('../services/pdfGenerator');
       const blob = await generateBiltyPdfBlob(record, settings, lang);
       const safeVehicle = (record.gariNumber || 'Truck').replace(/[^a-zA-Z0-9-_]/g, '');
       const filename = `Bilty_${record.biltyNumber}_${safeVehicle}.pdf`;
@@ -544,7 +554,7 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
       {/* Saved Bilties Table */}
       {subTab === 'list' && (
         <div className="no-print rounded-xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 p-4">
+          <div className="border-b border-slate-200 p-3 sm:p-4">
             <div className="relative max-w-md">
               <Search className="pointer-events-none absolute top-2.5 start-3 h-4 w-4 text-slate-400" />
               <input
@@ -552,8 +562,18 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-9 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t.clear}
+                  className="absolute top-1.5 end-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -564,6 +584,28 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                 {t.noRecordsTitle}
               </h3>
               <p className="mt-1 max-w-md text-xs text-slate-500">{t.noRecordsSub}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (searchQuery) {
+                    setSearchQuery('');
+                  } else {
+                    setEditingBilty(null);
+                    setSubTab('wizard');
+                    onSubViewChange?.('wizard');
+                  }
+                }}
+                className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+              >
+                {searchQuery ? (
+                  <span>{t.clear}</span>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{t.newBiltyBtn}</span>
+                  </>
+                )}
+              </button>
             </div>
           ) : (
             <>

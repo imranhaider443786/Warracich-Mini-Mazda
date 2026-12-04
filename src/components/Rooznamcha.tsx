@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
   UploadCloud,
+  X,
 } from 'lucide-react';
 import {
   EXPENSE_CATEGORIES,
@@ -26,10 +27,7 @@ import {
   RooznamchaEntry,
   RooznamchaType,
 } from '../types';
-import {
-  downloadBlobLocally,
-  generateRooznamchaPdfBlob,
-} from '../services/pdfGenerator';
+import { downloadBlobLocally } from '../utils/download';
 import { ConfirmModal } from './ConfirmModal';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { StepEntryWizard, WizardStepConfig } from './StepEntryWizard';
@@ -269,6 +267,7 @@ export const Rooznamcha: React.FC<RooznamchaProps> = ({
   const handleExportPdf = async (saveToDrive: boolean) => {
     setIsExportingPdf(true);
     try {
+      const { generateRooznamchaPdfBlob } = await import('../services/pdfGenerator');
       const label = viewMode === 'single' ? selectedDate : `${fromDate} -> ${toDate}`;
       const blob = await generateRooznamchaPdfBlob(
         visibleEntries,
@@ -436,14 +435,24 @@ export const Rooznamcha: React.FC<RooznamchaProps> = ({
           <div className="border-b border-slate-200 p-3 md:hidden">
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute top-2.5 start-3 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute top-3 start-3 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-8 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={t.clear}
+                    className="absolute top-1.5 end-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <button
@@ -553,6 +562,21 @@ export const Rooznamcha: React.FC<RooznamchaProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {(searchQuery || activeMobileFilters > 0 || selectedDate !== getTodayDate()) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setFilterType('all');
+                      setViewMode('single');
+                      setSelectedDate(getTodayDate());
+                    }}
+                    className="h-9 w-full rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    {t.clear}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -567,8 +591,18 @@ export const Rooznamcha: React.FC<RooznamchaProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-9 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={t.clear}
+                    className="absolute top-1.5 end-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
@@ -622,6 +656,29 @@ export const Rooznamcha: React.FC<RooznamchaProps> = ({
                 {t.noRecordsTitle}
               </h3>
               <p className="mt-1 max-w-md text-xs text-slate-500">{t.noRecordsSub}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (searchQuery || filterType !== 'all') {
+                    setSearchQuery('');
+                    setFilterType('all');
+                  } else {
+                    setEditingEntry(null);
+                    setWizardOpen(true);
+                    onSubViewChange?.('wizard');
+                  }
+                }}
+                className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+              >
+                {searchQuery || filterType !== 'all' ? (
+                  <span>{t.clear}</span>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{t.newRoozBtn}</span>
+                  </>
+                )}
+              </button>
             </div>
           ) : (
             <>

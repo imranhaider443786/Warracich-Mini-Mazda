@@ -8,6 +8,7 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-react';
 import { formatCurrencyPKR, GOODS_TYPE_PRESETS, TRANSLATIONS } from '../i18n';
 import { Language, OrderEntry } from '../types';
@@ -248,14 +249,14 @@ export const OrderRegister: React.FC<OrderRegisterProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             {t.orderPageTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{t.orderPageSub}</p>
+          <p className="mt-1 hidden text-sm text-slate-600 sm:block">{t.orderPageSub}</p>
         </div>
 
         <button
@@ -265,7 +266,7 @@ export const OrderRegister: React.FC<OrderRegisterProps> = ({
             setWizardOpen(true);
             onSubViewChange?.('wizard');
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap sm:w-auto"
         >
           <Plus className="h-4 w-4" />
           <span>{t.newOrderBtn}</span>
@@ -278,14 +279,24 @@ export const OrderRegister: React.FC<OrderRegisterProps> = ({
         <div className="md:hidden">
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-2.5 start-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-3 start-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.orderSearchPlaceholder}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-8 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t.clear}
+                  className="absolute top-1.5 end-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -363,8 +374,18 @@ export const OrderRegister: React.FC<OrderRegisterProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.orderSearchPlaceholder}
-              className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-9 text-sm text-slate-900 focus:border-blue-800 focus:bg-white focus:outline-none"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label={t.clear}
+                className="absolute top-1.5 end-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

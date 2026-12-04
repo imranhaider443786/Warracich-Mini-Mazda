@@ -1160,13 +1160,4 @@ export async function generateRooznamchaPdfBlob(
   return canvasesToPdfBlob(canvases, 'portrait');
 }
 
-export function downloadBlobLocally(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { downloadBlobLocally } from '../utils/download';

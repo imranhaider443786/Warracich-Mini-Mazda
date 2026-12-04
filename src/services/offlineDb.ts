@@ -61,6 +61,7 @@ const STORE_STATE = 'app_state';
 const STORE_PDF_QUEUE = 'pending_pdfs';
 const STATE_KEY = 'ledger';
 const KEY_IMPORTED_SHEETS_V1 = 'imported_sheets_2026_sep_nov_v1';
+const QUICK_BOOT_CACHE_KEY = 'adda_ledger_quick_boot_v1';
 
 function driverFingerprint(d: DriverEntry): string {
   const digits = (d.mobileNumber || '').replace(/\D/g, '');
@@ -170,6 +171,63 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+function normalizeSavedLedger(savedLedger: Partial<LedgerDatabase>): LedgerDatabase {
+  const savedSettings = savedLedger.settings;
+  const savedStationery = savedSettings?.biltyStationery;
+  const migratedAddaNameUrdu =
+    !savedSettings?.addaNameUrdu ||
+    savedSettings.addaNameUrdu.trim() === 'وڑائچ گڈز سمندری'
+      ? DEFAULT_SETTINGS.addaNameUrdu
+      : savedSettings.addaNameUrdu;
+
+  return {
+    drivers: Array.isArray(savedLedger.drivers)
+      ? savedLedger.drivers.map(normalizeDriver)
+      : [],
+    orders: Array.isArray(savedLedger.orders)
+      ? savedLedger.orders.map(normalizeOrder)
+      : [],
+    bilties: Array.isArray(savedLedger.bilties)
+      ? savedLedger.bilties.map(normalizeBilty)
+      : [],
+    rooznamcha: Array.isArray(savedLedger.rooznamcha) ? savedLedger.rooznamcha : [],
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...(savedSettings || {}),
+      addaNameUrdu: migratedAddaNameUrdu,
+      biltyStationery: migrateStationerySettings(savedStationery),
+    },
+    syncMeta: {
+      pendingChanges: savedLedger.syncMeta?.pendingChanges ?? 0,
+      lastLocalEditAt: savedLedger.syncMeta?.lastLocalEditAt ?? 0,
+      lastSyncedAt: savedLedger.syncMeta?.lastSyncedAt ?? null,
+      lastDriveModifiedTime: savedLedger.syncMeta?.lastDriveModifiedTime ?? null,
+    },
+  };
+}
+
+export function writeQuickLedgerSnapshot(data: LedgerDatabase): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(QUICK_BOOT_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or private mode failures; IndexedDB remains primary.
+  }
+}
+
+export function readQuickLedgerSnapshot(): LedgerDatabase | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(QUICK_BOOT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LedgerDatabase> | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return normalizeSavedLedger(parsed);
+  } catch {
+    return null;
+  }
+}
+
 export async function loadLedgerFromIndexedDb(): Promise<LedgerDatabase> {
   try {
     const db = await openDb();
@@ -189,43 +247,9 @@ export async function loadLedgerFromIndexedDb(): Promise<LedgerDatabase> {
       tx.onerror = () => reject(tx.error);
     });
 
-    let resolved: LedgerDatabase;
-    if (!savedLedger) {
-      resolved = createEmptyDatabase();
-    } else {
-      const savedSettings = savedLedger.settings;
-      const savedStationery = savedSettings?.biltyStationery;
-      const migratedAddaNameUrdu =
-        !savedSettings?.addaNameUrdu ||
-        savedSettings.addaNameUrdu.trim() === 'وڑائچ گڈز سمندری'
-          ? DEFAULT_SETTINGS.addaNameUrdu
-          : savedSettings.addaNameUrdu;
-
-      resolved = {
-        drivers: Array.isArray(savedLedger.drivers)
-          ? savedLedger.drivers.map(normalizeDriver)
-          : [],
-        orders: Array.isArray(savedLedger.orders)
-          ? savedLedger.orders.map(normalizeOrder)
-          : [],
-        bilties: Array.isArray(savedLedger.bilties)
-          ? savedLedger.bilties.map(normalizeBilty)
-          : [],
-        rooznamcha: Array.isArray(savedLedger.rooznamcha) ? savedLedger.rooznamcha : [],
-        settings: {
-          ...DEFAULT_SETTINGS,
-          ...(savedSettings || {}),
-          addaNameUrdu: migratedAddaNameUrdu,
-          biltyStationery: migrateStationerySettings(savedStationery),
-        },
-        syncMeta: {
-          pendingChanges: savedLedger.syncMeta?.pendingChanges ?? 0,
-          lastLocalEditAt: savedLedger.syncMeta?.lastLocalEditAt ?? 0,
-          lastSyncedAt: savedLedger.syncMeta?.lastSyncedAt ?? null,
-          lastDriveModifiedTime: savedLedger.syncMeta?.lastDriveModifiedTime ?? null,
-        },
-      };
-    }
+    let resolved: LedgerDatabase = !savedLedger
+      ? createEmptyDatabase()
+      : normalizeSavedLedger(savedLedger);
 
     if (!sheetsApplied) {
       const { merged, addedCount } = mergeImportedDriverSheets(resolved.drivers);
@@ -251,13 +275,15 @@ export async function loadLedgerFromIndexedDb(): Promise<LedgerDatabase> {
       });
     }
 
+    writeQuickLedgerSnapshot(resolved);
     return resolved;
   } catch {
-    return createEmptyDatabase();
+    return readQuickLedgerSnapshot() ?? createEmptyDatabase();
   }
 }
 
 export async function saveLedgerToIndexedDb(data: LedgerDatabase): Promise<void> {
+  writeQuickLedgerSnapshot(data);
   try {
     const db = await openDb();
     await new Promise<void>((resolve, reject) => {

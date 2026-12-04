@@ -298,18 +298,18 @@ export const StepEntryWizard: React.FC<StepEntryWizardProps> = ({
                   }}
                   className="flex w-full items-center justify-between gap-4 px-4 py-3 text-start transition-colors hover:bg-slate-50"
                 >
-                  <span className="text-xs font-semibold text-slate-600">
+                  <span className="shrink-0 text-xs font-semibold text-slate-600">
                     {idx + 1}. {step.label}
                   </span>
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex min-w-0 flex-1 items-center justify-end gap-2 text-end">
                     <span
-                      className={`text-sm font-semibold ${
+                      className={`min-w-0 break-words text-sm font-semibold ${
                         displayVal ? 'text-slate-900' : 'italic text-slate-400'
                       }`}
                     >
                       {displayVal || t.wizardSkippedValue}
                     </span>
-                    <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   </span>
                 </button>
               );
