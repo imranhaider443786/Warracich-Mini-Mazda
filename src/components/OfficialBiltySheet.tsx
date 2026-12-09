@@ -249,7 +249,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
       >
         <div
           dir="rtl"
-          className="print-surface absolute top-0 left-1/2 flex flex-col bg-white px-3 pt-2.5 pb-2.5 text-slate-900"
+          className="print-surface absolute top-0 left-1/2 flex flex-col bg-white px-3 pt-2 pb-2 text-slate-900"
           style={{
             width: `${SHEET_WIDTH}px`,
             height: `${SHEET_HEIGHT}px`,
@@ -257,8 +257,8 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             transformOrigin: 'top center',
           }}
         >
-        {/* Top Stationery Banner (Same Side-by-Side Placement Scaled Cleanly for A4 Portrait) */}
-        <div className="grid grid-cols-12 items-stretch gap-2 pb-1">
+        {/* Top Stationery Banner (Compact A4 Portrait) */}
+        <div className="grid grid-cols-12 items-stretch gap-2 pb-0.5">
           {/* Right Side: Centered 786 Alone, Masthead with جیوے & رجسٹرڈ Flanking Business Name, Deduplicated Subtitle */}
           <div className="col-span-7 flex flex-col justify-between">
             {/* Top Row: Centered 786 alone */}
@@ -278,11 +278,11 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             </div>
 
             {/* Masthead Block: جیوے above start of وڑائچ, رجسٹرڈ above end of گڈز, Full-Width Business Name */}
-            <div className="relative w-full pt-2.5">
-              <span className="font-nastaliq pointer-events-none absolute top-0 right-0.5 z-20 text-[12px] font-bold leading-none text-slate-900">
+            <div className="relative w-full pt-2">
+              <span className="font-nastaliq pointer-events-none absolute top-0 right-0.5 z-20 text-[11.5px] font-bold leading-none text-slate-900">
                 جیوے
               </span>
-              <span className="font-nastaliq pointer-events-none absolute top-0 left-0.5 z-20 text-[12px] font-bold leading-none text-slate-900">
+              <span className="font-nastaliq pointer-events-none absolute top-0 left-0.5 z-20 text-[11.5px] font-bold leading-none text-slate-900">
                 رجسٹرڈ
               </span>
 
@@ -297,16 +297,16 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
                     transform: `rotate(-0.4deg) scaleX(${mastheadScaleX})`,
                   }}
                 >
-                  <h2 className="font-nastaliq font-bold leading-[1.28]">
+                  <h2 className="font-nastaliq font-bold leading-[1.24]">
                     <DualOutlineUrdu
                       text={mainMasthead}
-                      sizeClass="text-[29px]"
+                      sizeClass="text-[28px]"
                       backClass="bilty-outline-back-lg"
                       frontColorClass="bilty-masthead-yellow-bold"
                     />
                   </h2>
                   {citySuffix && (
-                    <span className="bilty-masthead-outline font-nastaliq text-[21px] font-bold leading-[1.28]">
+                    <span className="bilty-masthead-outline font-nastaliq text-[20px] font-bold leading-[1.24]">
                       {citySuffix}
                     </span>
                   )}
@@ -332,23 +332,23 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             </div>
           </div>
 
-          {/* Left Side: Width-Edge Fitted Yellow Imran Haider Box + Double-Bordered Paired Stickers */}
+          {/* Left Side: Compact Width-Edge Fitted Yellow Imran Haider Box + Double-Bordered Paired Stickers */}
           <div className="col-span-5 grid grid-cols-12 gap-1.5">
             <div
               ref={imranBoxRef}
-              className="col-span-8 flex h-[126px] flex-col justify-between overflow-hidden border-[1.5px] border-[#d97706] bg-[#fef3c7] px-1 pt-1 pb-1 text-center"
+              className="col-span-8 flex h-[112px] flex-col justify-between overflow-hidden border-[1.5px] border-[#d97706] bg-[#fef3c7] px-1 pt-0.5 pb-1 text-center"
             >
-              <div className="flex shrink-0 items-center justify-center overflow-hidden pb-1">
+              <div className="flex shrink-0 items-center justify-center overflow-hidden pb-0.5">
                 <div
                   ref={imranTitleRef}
-                  className="font-nastaliq inline-block origin-center whitespace-nowrap text-[11px] font-bold leading-[1.55] text-[#dc2626]"
+                  className="font-nastaliq inline-block origin-center whitespace-nowrap text-[10.5px] font-bold leading-[1.45] text-[#dc2626]"
                   style={{ transform: `scaleX(${imranTitleScaleX})` }}
                 >
                   {st.primaryContactTitle}
                 </div>
               </div>
               <div
-                className="flex flex-1 flex-col justify-between pt-0.5 font-condensed text-[20px] font-bold leading-[0.95] tracking-tight text-[#dc2626] tabular-nums"
+                className="flex flex-1 flex-col justify-between pt-0.5 font-condensed text-[18.5px] font-bold leading-[0.95] tracking-tight text-[#dc2626] tabular-nums"
                 dir="ltr"
               >
                 {st.primaryContactPhones.map((ph, idx) => (
@@ -368,15 +368,15 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
               </div>
             </div>
 
-            <div className="col-span-4 flex h-[126px] flex-col justify-between gap-1">
+            <div className="col-span-4 flex h-[112px] flex-col justify-between gap-1">
               {/* Top Sticker: 43 Group (Double-Bordered Red Rounded Rectangle) */}
               <div className="flex flex-1 rounded-md border-2 border-[#dc2626] p-[1.5px]">
                 <div className="flex w-full flex-col items-center justify-center rounded-[4px] border border-white/95 bg-[#dc2626] px-1 py-0.5 text-center text-white">
                   {groupParts.map((part, idx) => (
                     <span
                       key={idx}
-                      className={`font-nastaliq font-bold leading-[1.3] ${
-                        idx === 0 ? 'text-[9.5px]' : 'text-[8px]'
+                      className={`font-nastaliq font-bold leading-[1.25] ${
+                        idx === 0 ? 'text-[9px]' : 'text-[7.8px]'
                       }`}
                     >
                       {part}
@@ -388,10 +388,10 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
               {/* Bottom Sticker: 24 Hours Service (Equal-Height Double-Bordered Green Rounded Rectangle) */}
               <div className="flex flex-1 rounded-md border-2 border-[#0f7a38] p-[1.5px]">
                 <div className="flex w-full flex-col items-center justify-center rounded-[4px] border border-white/95 bg-[#0f7a38] px-1 py-0.5 text-center text-white">
-                  <span className="font-sans text-[13px] font-black leading-none tracking-wide">
+                  <span className="font-sans text-[12.5px] font-black leading-none tracking-wide">
                     24
                   </span>
-                  <span className="font-nastaliq mt-0.5 text-[8.8px] font-bold leading-[1.3]">
+                  <span className="font-nastaliq mt-0.5 text-[8.5px] font-bold leading-[1.25]">
                     گھنٹے سروس
                   </span>
                 </div>
@@ -401,7 +401,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
         </div>
 
         {/* Physical-Pad Metadata Grid (Same Placement & Equal Blank Lines) */}
-        <div className="mt-1.5 space-y-1.5 text-xs text-slate-900">
+        <div className="mt-1 space-y-1 text-xs text-slate-900">
           <div className="grid grid-cols-12 items-start gap-2.5">
             {/* Right Zone: Bilty No + Az / Ta */}
             <div className="col-span-6 space-y-1.5 pt-0.5">
@@ -509,7 +509,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
         </div>
 
         {/* Full-Height 6-Column Consignment / Freight Table Filling Remaining A4 Portrait Space */}
-        <div className="relative mt-2 flex-1 min-h-0 overflow-hidden border-[1.5px] border-slate-900">
+        <div className="relative mt-1.5 flex min-h-0 flex-1 flex-col overflow-hidden border-[1.5px] border-slate-900">
           {/* Proportional halftone truck watermark spanning Tadad through Kul Kiraya without stretching */}
           <div
             aria-hidden="true"
@@ -522,7 +522,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             />
           </div>
 
-          <table className="relative z-10 h-full w-full table-fixed border-collapse text-center text-sm">
+          <table className="relative z-10 h-full w-full flex-1 table-fixed border-collapse text-center text-sm">
             <thead>
               <tr className="h-[36px] bg-[#0f7a38] font-nastaliq text-[12px] font-bold leading-[1.8] text-white">
                 <th className="w-[10%] border-e border-white/60 px-1 py-0.5">
@@ -550,7 +550,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
                 </td>
                 <td
                   className={`relative border-e border-slate-800 px-2.5 pt-4 text-[15px] font-bold text-slate-900 ${
-                    remarksText ? 'pb-20' : 'pb-10'
+                    remarksText ? 'pb-24' : 'pb-10'
                   }`}
                 >
                   <div className="whitespace-pre-wrap leading-relaxed">
@@ -630,7 +630,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
           </table>
 
           {hasExtraCharges && (
-            <div className="pointer-events-none absolute bottom-0 left-0 z-20 flex w-[50%] items-center justify-between border-t-[1.5px] border-slate-900 bg-[#fef9c3]/95 px-3 py-1.5">
+            <div className="pointer-events-none absolute bottom-0 left-0 z-20 flex w-[50%] items-center justify-between border-t-[1.5px] border-r border-slate-900 bg-[#fef9c3]/95 px-3 py-1.5">
               <span className="font-nastaliq text-[12px] font-bold leading-[1.5] text-[#dc2626]">
                 کل قابل ادا
               </span>
@@ -644,20 +644,20 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
           )}
         </div>
 
-        {/* Footer: Bold Top-Right شرائط with Bold 1-Line-Per-Sentence Terms + Filled Patron Box */}
-        <div className="mt-2 grid grid-cols-[1fr_218px] items-stretch gap-2">
-          <div className="border-[1.5px] border-[#d97706] bg-[#fef9c3] px-2.5 py-1.5 text-[#7f1d1d]">
-            <div className="font-nastaliq bilty-bold-urdu text-right text-[11px] font-bold leading-[1.5] text-[#dc2626]">
+        {/* Footer: Compact Bold Top-Right شرائط with Bold 1-Line-Per-Sentence Terms + Filled Patron Box */}
+        <div className="mt-1.5 grid grid-cols-[1fr_218px] items-stretch gap-2">
+          <div className="border-[1.5px] border-[#d97706] bg-[#fef9c3] px-2.5 py-1 text-[#7f1d1d]">
+            <div className="font-nastaliq bilty-bold-urdu text-right text-[10.5px] font-bold leading-[1.4] text-[#dc2626]">
               شرائط:
             </div>
-            <div ref={termsBoxRef} className="mt-0.5 w-full space-y-0.5 overflow-hidden">
+            <div ref={termsBoxRef} className="mt-0.5 w-full space-y-[1px] overflow-hidden">
               {st.termsUrdu.map((clause, idx) => (
                 <div key={idx} className="w-full overflow-hidden text-right">
                   <span
                     ref={(el) => {
                       termLineRefs.current[idx] = el;
                     }}
-                    className="font-nastaliq bilty-bold-urdu inline-block origin-right whitespace-nowrap text-[9.8px] font-bold leading-[1.58] text-[#7f1d1d]"
+                    className="font-nastaliq bilty-bold-urdu inline-block origin-right whitespace-nowrap text-[9.5px] font-bold leading-[1.46] text-[#7f1d1d]"
                     style={{
                       transform: `scaleX(${termLineScales[idx] ?? 1})`,
                     }}
@@ -674,20 +674,20 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             className="flex flex-col justify-between border-[1.5px] border-slate-700 bg-[#fef3c7] px-2 py-1 text-center"
           >
             {/* Upper Designation: مرکزی صدر */}
-            <div className="font-nastaliq w-full rounded-xs bg-slate-900 px-2 py-[1px] text-[11px] font-bold leading-[1.35] text-white">
+            <div className="font-nastaliq w-full rounded-xs bg-slate-900 px-2 py-[1px] text-[10.5px] font-bold leading-[1.3] text-white">
               {st.patronLabelUrdu}
             </div>
 
             {/* Name (Unclipped Vertically, Red Outlined): شہزاد حیدر وڑائچ */}
-            <div className="flex items-center justify-center overflow-x-clip overflow-y-visible py-0.5">
+            <div className="flex items-center justify-center overflow-x-clip overflow-y-visible">
               <span
                 ref={patronNameRef}
-                className="font-nastaliq inline-block origin-center whitespace-nowrap font-bold leading-[1.6]"
+                className="font-nastaliq inline-block origin-center whitespace-nowrap font-bold leading-[1.5]"
                 style={{ transform: `scaleX(${patronNameScaleX})` }}
               >
                 <DualOutlineUrdu
                   text={st.patronNameUrdu}
-                  sizeClass="text-[21px]"
+                  sizeClass="text-[19.5px]"
                   frontColorClass="text-[#dc2626]"
                 />
               </span>
@@ -697,7 +697,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             <div className="w-full overflow-x-clip overflow-y-visible text-center">
               <span
                 ref={patronUnionRef}
-                className="font-nastaliq inline-block origin-center whitespace-nowrap text-[10.5px] font-bold leading-[1.5] text-slate-900"
+                className="font-nastaliq inline-block origin-center whitespace-nowrap text-[10px] font-bold leading-[1.4] text-slate-900"
                 style={{ transform: `scaleX(${patronUnionScaleX})` }}
               >
                 {patronUnionText}
@@ -708,7 +708,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             <div className="flex items-center justify-center overflow-x-clip overflow-y-visible">
               <span
                 ref={patronPhoneRef}
-                className="font-condensed inline-block origin-center whitespace-nowrap text-[25px] font-bold leading-[0.95] tracking-tight text-slate-900 tabular-nums"
+                className="font-condensed inline-block origin-center whitespace-nowrap text-[22px] font-bold leading-[0.95] tracking-tight text-slate-900 tabular-nums"
                 dir="ltr"
                 style={{ transform: `scaleX(${patronPhoneScaleX})` }}
               >
@@ -717,7 +717,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             </div>
 
             {/* Bottom Complaint Note */}
-            <div className="font-nastaliq text-[9px] font-bold leading-[1.38] text-slate-900">
+            <div className="font-nastaliq text-[8.8px] font-bold leading-[1.32] text-slate-900">
               {st.patronNoteUrdu}
             </div>
           </div>

@@ -360,9 +360,9 @@ export async function generateBiltyPdfBlob(
   const innerX = M;
   const innerW = W - M * 2; // 1208px
   const rightEdge = innerX + innerW; // 1224px
-  let y = 18;
+  let y = 14;
 
-  // ── TOP BANNER (Same Side-by-Side Placement Scaled Cleanly for A4 Portrait) ──
+  // ── TOP BANNER (Compact A4 Portrait) ──
   const rightHalfW = 688;
   const rightZoneStart = rightEdge - rightHalfW; // 536px
   const leftHalfW = innerW - rightHalfW - 16; // 504px
@@ -375,19 +375,19 @@ export async function generateBiltyPdfBlob(
 
   ctx.fillStyle = '#0f172a';
   if (isDefaultSlogan || sloganClean.includes('786')) {
-    ctx.font = getCleanDataFont(700, 23);
+    ctx.font = getCleanDataFont(700, 22);
     ctx.direction = 'ltr';
     ctx.textAlign = 'center';
-    ctx.fillText('786', brandCenterX, y + 14);
+    ctx.fillText('786', brandCenterX, y + 12);
     ctx.direction = 'rtl';
   } else {
-    ctx.font = getNastaliqFont(700, 17);
+    ctx.font = getNastaliqFont(700, 16);
     ctx.textAlign = 'center';
-    ctx.fillText(st.topSloganUrdu, brandCenterX, y + 14);
+    ctx.fillText(st.topSloganUrdu, brandCenterX, y + 12);
   }
 
   // 2) Masthead Block: جیوے above start of وڑائچ, رجسٹرڈ above end of گڈز, Full-Width Business Name
-  const mastheadY = y + 92;
+  const mastheadY = y + 80;
   const titleTrimmed = (st.brandTitleUrdu || '').trim();
   const hasSamundriSuffix =
     titleTrimmed.endsWith('سمندری') && titleTrimmed.length > 7;
@@ -397,11 +397,11 @@ export async function generateBiltyPdfBlob(
   const citySuffix = hasSamundriSuffix ? 'سمندری' : '';
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = getNastaliqFont(700, 19);
+  ctx.font = getNastaliqFont(700, 18);
   ctx.textAlign = 'right';
-  ctx.fillText('جیوے', rightEdge - 4, mastheadY - 36);
+  ctx.fillText('جیوے', rightEdge - 4, mastheadY - 33);
   ctx.textAlign = 'left';
-  ctx.fillText('رجسٹرڈ', rightZoneStart + 4, mastheadY - 36);
+  ctx.fillText('رجسٹرڈ', rightZoneStart + 4, mastheadY - 33);
 
   const mastheadLeftBound = rightZoneStart + 4;
   const mastheadRightBound = rightEdge - 4;
@@ -488,12 +488,12 @@ export async function generateBiltyPdfBlob(
   ctx.restore();
 
   // 3) Deduplicated Subtitle flanked by triple horizontal rules
-  const subY = y + 158;
+  const subY = y + 140;
   const subtitleClean = (st.brandSubtitleUrdu || '')
     .trim()
     .replace(/^گڈز\s+/, '');
   ctx.fillStyle = '#0f172a';
-  ctx.font = getNastaliqFont(700, 16);
+  ctx.font = getNastaliqFont(700, 15.5);
   ctx.textAlign = 'center';
   const subText = fitText(ctx, subtitleClean, rightHalfW - 80);
   const subTextW = ctx.measureText(subText).width;
@@ -519,11 +519,11 @@ export async function generateBiltyPdfBlob(
     }
   });
 
-  // 4) Left Side Contact Cards (Edge-Fitted Imran Haider Box + Double-Bordered Paired Stickers)
+  // 4) Left Side Contact Cards (Compact Edge-Fitted Imran Haider Box + Double-Bordered Paired Stickers)
   const badgeColW = 164;
   const yellowW = leftHalfW - badgeColW - 10; // 330px
   const yellowX = innerX + badgeColW + 10;
-  const bannerBoxH = 180;
+  const bannerBoxH = 160;
 
   // Yellow Box: Title & Numbers stretched edge-to-edge with clear non-overlapping vertical gap
   ctx.fillStyle = '#fef3c7';
@@ -532,11 +532,11 @@ export async function generateBiltyPdfBlob(
   ctx.lineWidth = 2;
   ctx.strokeRect(yellowX, y, yellowW, bannerBoxH);
 
-  ctx.font = getNastaliqFont(700, 17);
+  ctx.font = getNastaliqFont(700, 16);
   const rawTitleW = Math.max(1, ctx.measureText(st.primaryContactTitle).width);
   const titleScaleX = Math.max(0.75, Math.min(2.0, (yellowW - 12) / rawTitleW));
   ctx.save();
-  ctx.translate(yellowX + yellowW / 2, y + 15);
+  ctx.translate(yellowX + yellowW / 2, y + 13);
   ctx.scale(titleScaleX, 1);
   ctx.fillStyle = '#dc2626';
   ctx.textAlign = 'center';
@@ -546,8 +546,8 @@ export async function generateBiltyPdfBlob(
   ctx.fillStyle = '#dc2626';
   ctx.direction = 'ltr';
   st.primaryContactPhones.slice(0, 4).forEach((ph, idx) => {
-    const py = y + 58 + idx * 32;
-    ctx.font = getCondensedFont(700, 30);
+    const py = y + 51 + idx * 28;
+    ctx.font = getCondensedFont(700, 27);
     const numW = Math.max(1, ctx.measureText(ph).width);
     const numScaleX = Math.max(0.85, Math.min(2.2, (yellowW - 12) / numW));
     ctx.save();
@@ -628,7 +628,7 @@ export async function generateBiltyPdfBlob(
   ctx.font = getNastaliqFont(700, 13.5);
   ctx.fillText('گھنٹے سروس', badgeCx, sy2 + stickerH / 2 + 14);
 
-  y += bannerBoxH + 18;
+  y += bannerBoxH + 14;
 
   // ── PHYSICAL-PAD METADATA LAYOUT (Preserved Placement & Equal Blank Lines) ──
   const drawFieldLine = (
@@ -672,7 +672,7 @@ export async function generateBiltyPdfBlob(
   drawFieldLine(innerX + leftMetaW, 290, y, 'تاریخ:', bilty.date, true);
   drawFieldLine(innerX + 296, 296, y, 'گاڑی نمبر:', bilty.gariNumber, true);
 
-  y += 46;
+  y += 42;
 
   // Line 2: Right = Az + Ta | Left = Cream Double-Bordered 2-Line Driver Box
   drawFieldLine(rightEdge, 288, y + 4, 'از:', bilty.fromCity);
@@ -681,16 +681,16 @@ export async function generateBiltyPdfBlob(
   // Cream Double-Bordered 2-Line Driver Box
   ctx.strokeStyle = '#15803d';
   ctx.lineWidth = 1.8;
-  ctx.strokeRect(innerX, y - 24, leftMetaW, 58);
+  ctx.strokeRect(innerX, y - 22, leftMetaW, 56);
   ctx.fillStyle = '#fef9c3';
-  ctx.fillRect(innerX + 3, y - 21, leftMetaW - 6, 52);
-  ctx.strokeRect(innerX + 3, y - 21, leftMetaW - 6, 52);
+  ctx.fillRect(innerX + 3, y - 19, leftMetaW - 6, 50);
+  ctx.strokeRect(innerX + 3, y - 19, leftMetaW - 6, 50);
 
   ctx.fillStyle = '#dc2626';
   ctx.font = getNastaliqFont(700, 14.5);
   ctx.textAlign = 'right';
-  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 12, y - 9);
-  ctx.fillText('اور موبائل نمبر:', innerX + leftMetaW - 12, y + 15);
+  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 12, y - 8);
+  ctx.fillText('اور موبائل نمبر:', innerX + leftMetaW - 12, y + 14);
   const drvLblW = 132;
 
   const drvLineLeft = innerX + 14;
@@ -700,8 +700,8 @@ export async function generateBiltyPdfBlob(
   ctx.beginPath();
   ctx.moveTo(drvLineLeft, y + 1);
   ctx.lineTo(drvLineRight, y + 1);
-  ctx.moveTo(drvLineLeft, y + 25);
-  ctx.lineTo(drvLineRight, y + 25);
+  ctx.moveTo(drvLineLeft, y + 23);
+  ctx.lineTo(drvLineRight, y + 23);
   ctx.stroke();
 
   if (bilty.driverName) {
@@ -711,24 +711,24 @@ export async function generateBiltyPdfBlob(
     ctx.fillText(
       fitText(ctx, bilty.driverName, drvLineRight - drvLineLeft - 8),
       drvLineRight,
-      y - 11
+      y - 10
     );
   }
 
   if (bilty.driverPhone) {
     ctx.fillStyle = '#0f172a';
-    ctx.font = getMonoFont(700, 16.5);
+    ctx.font = getMonoFont(700, 16);
     ctx.direction = 'ltr';
     ctx.textAlign = 'right';
     ctx.fillText(
       fitText(ctx, bilty.driverPhone, drvLineRight - drvLineLeft - 8),
       drvLineRight,
-      y + 13
+      y + 12
     );
     ctx.direction = 'rtl';
   }
 
-  y += 62;
+  y += 58;
 
   // Line 3: Side-by-Side Sender (بھیجنے والے:) + Receiver (وصول کرنے والے:) with IDENTICAL Blank Line Lengths
   const halfMetaW = (innerW - 20) / 2; // 594px
@@ -775,13 +775,13 @@ export async function generateBiltyPdfBlob(
     [bilty.receiverName, bilty.receiverPhone].filter(Boolean).join(' · ')
   );
 
-  y += 30;
+  y += 26;
 
   // ── FULL-HEIGHT 6-COLUMN GREEN CONSIGNMENT TABLE FILLING A4 PORTRAIT ──
-  const footerH = 228;
-  const footerY = H - 18 - footerH; // 1508px
+  const footerH = 202;
+  const footerY = H - 14 - footerH; // 1538px
   const headerH = 48;
-  const bodyH = Math.max(420, footerY - 14 - y - headerH); // ~1102px
+  const bodyH = Math.max(460, footerY - 12 - y - headerH); // ~1162px
 
   const totalFreight = Math.max(0, Number(bilty.freightAmount) || 0);
   const advanceVal = Math.max(0, Number(bilty.advancePaid) || 0);
@@ -1037,30 +1037,30 @@ export async function generateBiltyPdfBlob(
 
   // Top-right BOLD "شرائط:" heading
   ctx.fillStyle = '#dc2626';
-  ctx.font = getNastaliqFont(700, 18.5);
+  ctx.font = getNastaliqFont(700, 17.5);
   ctx.textAlign = 'right';
   ctx.save();
   ctx.strokeStyle = '#dc2626';
   ctx.lineWidth = 0.7;
-  ctx.strokeText('شرائط:', termsX + termsW - 14, footerY + 19);
-  ctx.fillText('شرائط:', termsX + termsW - 14, footerY + 19);
+  ctx.strokeText('شرائط:', termsX + termsW - 14, footerY + 17);
+  ctx.fillText('شرائط:', termsX + termsW - 14, footerY + 17);
   ctx.restore();
 
   // One numbered sentence per line (1–7) in crisp bold Nastaliq with automatic horizontal fit
   const clauses = st.termsUrdu.filter(Boolean);
   const clauseRightX = termsX + termsW - 14;
   const usableClauseW = termsW - 28;
-  const clauseTopY = footerY + 46;
+  const clauseTopY = footerY + 41;
   const clauseStep =
     clauses.length > 1
-      ? Math.min(26, (footerH - 58) / (clauses.length - 1))
-      : 26;
+      ? Math.min(23, (footerH - 52) / (clauses.length - 1))
+      : 23;
 
   ctx.fillStyle = '#7f1d1d';
   ctx.textAlign = 'right';
   clauses.forEach((clause, cIdx) => {
     const cy = clauseTopY + cIdx * clauseStep;
-    ctx.font = getNastaliqFont(700, 15.2);
+    ctx.font = getNastaliqFont(700, 14.8);
     const rawW = Math.max(1, ctx.measureText(clause).width);
     const lineScaleX = rawW > usableClauseW ? Math.max(0.55, usableClauseW / rawW) : 1;
 
@@ -1077,7 +1077,7 @@ export async function generateBiltyPdfBlob(
     ctx.restore();
   });
 
-  // Patron Box (Left) adjusted and filled edge-to-edge cleanly from top to bottom
+  // Patron Box (Left) adjusted and filled edge-to-edge cleanly inside compact footer
   ctx.fillStyle = '#fef3c7';
   ctx.fillRect(innerX, footerY, patronW, footerH);
   ctx.strokeStyle = '#334155';
@@ -1089,21 +1089,21 @@ export async function generateBiltyPdfBlob(
 
   // 1. Upper Designation Banner (مرکزی صدر)
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(innerX + 10, footerY + 8, patronW - 20, 26);
+  ctx.fillRect(innerX + 10, footerY + 7, patronW - 20, 24);
   ctx.fillStyle = '#ffffff';
-  ctx.font = getNastaliqFont(700, 16);
+  ctx.font = getNastaliqFont(700, 15);
   ctx.textAlign = 'center';
-  ctx.fillText(st.patronLabelUrdu, pCenter, footerY + 21);
+  ctx.fillText(st.patronLabelUrdu, pCenter, footerY + 19);
 
   // 2. Primary Name (شہزاد حیدر وڑائچ) — Unclipped, red with crisp white outline, fitted to width
-  ctx.font = getNastaliqFont(700, 31);
+  ctx.font = getNastaliqFont(700, 29);
   const rawNameW = Math.max(1, ctx.measureText(st.patronNameUrdu).width);
   const nameScaleX = Math.max(0.75, Math.min(1.5, (usablePatronW * 0.96) / rawNameW));
   ctx.save();
-  ctx.translate(pCenter, footerY + 62);
+  ctx.translate(pCenter, footerY + 56);
   ctx.scale(nameScaleX, 1);
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 4.2;
+  ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   ctx.strokeText(st.patronNameUrdu, 0, 0);
   ctx.fillStyle = '#dc2626';
@@ -1113,26 +1113,26 @@ export async function generateBiltyPdfBlob(
   // 3. Union Name (Single horizontal auto-fitted line, smaller than Name above)
   ctx.fillStyle = '#0f172a';
   const unionText = (st.patronDesignationUrdu || '').replace(/\s*\n\s*/g, ' ').trim();
-  ctx.font = getNastaliqFont(700, 15.5);
+  ctx.font = getNastaliqFont(700, 14.8);
   const rawUnionW = Math.max(1, ctx.measureText(unionText).width);
   const unionScaleX =
     rawUnionW > usablePatronW * 0.96
       ? Math.max(0.5, (usablePatronW * 0.96) / rawUnionW)
       : 1;
   ctx.save();
-  ctx.translate(pCenter, footerY + 105);
+  ctx.translate(pCenter, footerY + 95);
   if (unionScaleX !== 1) ctx.scale(unionScaleX, 1);
   ctx.fillText(unionText, 0, 0);
   ctx.restore();
 
   // 4. Mobile Number (0300-7689443) — Bold dark, fitted across box width
   ctx.fillStyle = '#0f172a';
-  ctx.font = getCleanDataFont(700, 34);
+  ctx.font = getCleanDataFont(700, 30);
   ctx.direction = 'ltr';
   const rawPhoneW = Math.max(1, ctx.measureText(st.patronPhone).width);
   const phoneScaleX = Math.max(0.85, Math.min(1.75, (usablePatronW * 0.96) / rawPhoneW));
   ctx.save();
-  ctx.translate(pCenter, footerY + 150);
+  ctx.translate(pCenter, footerY + 135);
   ctx.scale(phoneScaleX, 1);
   ctx.fillText(st.patronPhone, 0, 0);
   ctx.restore();
@@ -1140,10 +1140,10 @@ export async function generateBiltyPdfBlob(
 
   // 5. Bottom Complaint Guidance
   ctx.fillStyle = '#0f172a';
-  ctx.font = getNastaliqFont(700, 13.8);
+  ctx.font = getNastaliqFont(700, 13.2);
   const noteLines = wrapTextLines(ctx, st.patronNoteUrdu, usablePatronW, 2);
   noteLines.forEach((nl, ni) => {
-    ctx.fillText(nl, pCenter, footerY + 188 + ni * 20);
+    ctx.fillText(nl, pCenter, footerY + 168 + ni * 18);
   });
 
   return canvasesToPdfBlob([canvas], 'portrait', 'NONE');
