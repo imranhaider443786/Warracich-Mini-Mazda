@@ -523,7 +523,7 @@ export const OfficialBiltySheet: React.FC<OfficialBiltySheetProps> = ({
             <img
               src={truckUrl}
               alt=""
-              className="max-h-[82%] w-[74%] max-w-full h-auto object-contain opacity-[0.23] select-none"
+              className="max-h-[82%] w-[74%] max-w-full h-auto object-contain opacity-[0.19] select-none"
             />
           </div>
 

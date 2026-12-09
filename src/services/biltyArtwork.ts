@@ -1,4 +1,4 @@
-import truckWatermarkAsset from '../assets/images/mazda_side_watermark_1796807284244.jpg';
+import truckWatermarkAsset from '../assets/images/mazda_stamp_sketch_1796808064373.jpg';
 
 // Shared vector & raster artwork for the Warraich Goods Samundri Official Bilty
 // Used consistently by both OfficialBiltySheet (React/Print) and pdfGenerator (300 DPI A4 PDF).

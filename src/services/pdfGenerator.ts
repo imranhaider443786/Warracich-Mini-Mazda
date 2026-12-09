@@ -849,7 +849,7 @@ export async function generateBiltyPdfBlob(
   // Side-view halftone Mazda watermark centered across the entire 6-column table box
   if (truckCanvas) {
     ctx.save();
-    ctx.globalAlpha = 0.23;
+    ctx.globalAlpha = 0.19;
     const aspect = truckCanvas.width / Math.max(1, truckCanvas.height);
     let drawW = innerW * 0.74;
     let drawH = drawW / aspect;
