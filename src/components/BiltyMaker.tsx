@@ -127,12 +127,99 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
     return bilties
       .filter((b) => {
         if (!q) return true;
-        return `${b.biltyNumber} ${b.senderName} ${b.receiverName} ${b.gariNumber} ${b.driverName} ${b.fromCity} ${b.toCity} ${b.goodsDescription}`
+        return `${b.biltyNumber} ${b.senderName} ${b.receiverName} ${b.gariNumber} ${b.driverName} ${b.fromCity} ${b.toCity} ${b.goodsDescription} ${b.notes || ''}`
           .toLowerCase()
           .includes(q);
       })
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }, [bilties, searchQuery]);
+
+  const renderKirayaCalculator = useMemo(
+    () => (vals: Record<string, string>) => {
+      const total = Math.max(0, Number(vals.freightAmount) || 0);
+      const adv = Math.max(0, Number(vals.advancePaid) || 0);
+      const basePayable = Math.max(0, total - adv);
+      const biltyFee = Math.max(0, Number(vals.biltyFee) || 0);
+      const mazdooriFee = Math.max(0, Number(vals.mazdooriFee) || 0);
+      const finalPayable = Math.max(0, basePayable + biltyFee + mazdooriFee);
+      const hasExtras = biltyFee > 0 || mazdooriFee > 0;
+
+      return (
+        <div className="space-y-2.5 rounded-xl border border-blue-200 bg-blue-50/60 p-3 sm:p-4">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-blue-900">
+            <Calculator className="h-4 w-4" />
+            <span>{t.kirayaCalculatorLabel}</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-center sm:gap-3">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2 sm:p-2.5">
+              <div className="truncate text-[10px] text-slate-500 sm:text-[11px]">
+                {t.kirayaLabel}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs font-bold text-slate-900 tabular-nums sm:text-sm">
+                {formatCurrencyPKR(total)}
+              </div>
+            </div>
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2 sm:p-2.5">
+              <div className="truncate text-[10px] text-slate-500 sm:text-[11px]">
+                {t.advanceLabel}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs font-bold text-amber-700 tabular-nums sm:text-sm">
+                - {formatCurrencyPKR(adv)}
+              </div>
+            </div>
+            <div
+              className={`min-w-0 rounded-lg p-2 sm:p-2.5 ${
+                hasExtras
+                  ? 'border border-slate-200 bg-white text-slate-900'
+                  : 'bg-blue-900 text-white'
+              }`}
+            >
+              <div
+                className={`truncate text-[10px] sm:text-[11px] ${
+                  hasExtras ? 'text-slate-500' : 'text-blue-100'
+                }`}
+              >
+                {t.balanceDue}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs font-bold tabular-nums sm:text-sm">
+                {formatCurrencyPKR(basePayable)}
+              </div>
+            </div>
+          </div>
+
+          {hasExtras && (
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-3">
+              {biltyFee > 0 && (
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:block sm:text-center">
+                  <span className="text-[11px] text-slate-500">{t.biltyFeeLabel}</span>
+                  <div className="font-mono text-xs font-bold text-slate-900 tabular-nums sm:mt-0.5 sm:text-sm">
+                    + {formatCurrencyPKR(biltyFee)}
+                  </div>
+                </div>
+              )}
+              {mazdooriFee > 0 && (
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:block sm:text-center">
+                  <span className="text-[11px] text-slate-500">{t.mazdooriFeeLabel}</span>
+                  <div className="font-mono text-xs font-bold text-slate-900 tabular-nums sm:mt-0.5 sm:text-sm">
+                    + {formatCurrencyPKR(mazdooriFee)}
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center justify-between rounded-lg bg-blue-900 px-3 py-2 text-white sm:col-span-full sm:flex">
+                <span className="text-xs font-semibold text-blue-100">
+                  {t.totalPayableLabel}
+                </span>
+                <span className="font-mono text-sm font-extrabold tabular-nums">
+                  {formatCurrencyPKR(finalPayable)}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    },
+    [t]
+  );
 
   const biltySteps: WizardStepConfig[] = useMemo(
     () => [
@@ -255,6 +342,7 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
         type: 'number',
         placeholder: '26000',
         formatReviewValue: (val) => (val ? formatCurrencyPKR(Number(val) || 0) : ''),
+        renderExtra: renderKirayaCalculator,
       },
       {
         key: 'advancePaid',
@@ -269,48 +357,45 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
           if (adv <= 0) return '';
           return `${formatCurrencyPKR(adv)} (${t.balanceDue}: ${formatCurrencyPKR(net)})`;
         },
-        renderExtra: (vals) => {
-          const total = Number(vals.freightAmount) || 0;
-          const adv = Number(vals.advancePaid) || 0;
-          const net = Math.max(0, total - adv);
-          return (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 sm:p-4">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-blue-900">
-                <Calculator className="h-4 w-4" />
-                <span>{t.kirayaCalculatorLabel}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 text-center sm:gap-3">
-                <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2 sm:p-2.5">
-                  <div className="truncate text-[10px] text-slate-500 sm:text-[11px]">
-                    {t.kirayaLabel}
-                  </div>
-                  <div className="mt-0.5 truncate font-mono text-xs font-bold text-slate-900 tabular-nums sm:text-sm">
-                    {formatCurrencyPKR(total)}
-                  </div>
-                </div>
-                <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2 sm:p-2.5">
-                  <div className="truncate text-[10px] text-slate-500 sm:text-[11px]">
-                    {t.advanceLabel}
-                  </div>
-                  <div className="mt-0.5 truncate font-mono text-xs font-bold text-amber-700 tabular-nums sm:text-sm">
-                    - {formatCurrencyPKR(adv)}
-                  </div>
-                </div>
-                <div className="min-w-0 rounded-lg bg-blue-900 p-2 text-white sm:p-2.5">
-                  <div className="truncate text-[10px] text-blue-100 sm:text-[11px]">
-                    {t.balanceDue}
-                  </div>
-                  <div className="mt-0.5 truncate font-mono text-xs font-bold tabular-nums sm:text-sm">
-                    {formatCurrencyPKR(net)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
+        renderExtra: renderKirayaCalculator,
+      },
+      {
+        key: 'biltyFee',
+        label: t.biltyFeeLabel,
+        type: 'number',
+        placeholder: '0',
+        helperText: t.feeOmitHint,
+        formatReviewValue: (val) => {
+          const fee = Number(val) || 0;
+          return fee > 0 ? formatCurrencyPKR(fee) : '';
         },
+        renderExtra: renderKirayaCalculator,
+      },
+      {
+        key: 'mazdooriFee',
+        label: t.mazdooriFeeLabel,
+        type: 'number',
+        placeholder: '0',
+        helperText: t.feeOmitHint,
+        formatReviewValue: (val, allVals) => {
+          const fee = Number(val) || 0;
+          if (fee <= 0) return '';
+          const total = Math.max(0, Number(allVals.freightAmount) || 0);
+          const adv = Math.max(0, Number(allVals.advancePaid) || 0);
+          const biltyFee = Math.max(0, Number(allVals.biltyFee) || 0);
+          const finalTotal = Math.max(0, Math.max(0, total - adv) + biltyFee + fee);
+          return `${formatCurrencyPKR(fee)} (${t.totalPayableLabel}: ${formatCurrencyPKR(finalTotal)})`;
+        },
+        renderExtra: renderKirayaCalculator,
+      },
+      {
+        key: 'notes',
+        label: t.biltyRemarksLabel,
+        type: 'textarea',
+        placeholder: t.biltyRemarksPlaceholder,
       },
     ],
-    [drivers, lang, t]
+    [drivers, lang, renderKirayaCalculator, t]
   );
 
   const wizardInitialValues = useMemo(() => {
@@ -331,6 +416,15 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
         weight: editingBilty.weight,
         freightAmount: editingBilty.freightAmount ? String(editingBilty.freightAmount) : '',
         advancePaid: editingBilty.advancePaid > 0 ? String(editingBilty.advancePaid) : '',
+        biltyFee:
+          editingBilty.biltyFee && editingBilty.biltyFee > 0
+            ? String(editingBilty.biltyFee)
+            : '',
+        mazdooriFee:
+          editingBilty.mazdooriFee && editingBilty.mazdooriFee > 0
+            ? String(editingBilty.mazdooriFee)
+            : '',
+        notes: editingBilty.notes || '',
       };
     }
     return {
@@ -349,13 +443,19 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
       weight: '',
       freightAmount: '',
       advancePaid: '',
+      biltyFee: '',
+      mazdooriFee: '',
+      notes: '',
     };
   }, [editingBilty]);
 
   const handleWizardSave = (vals: Record<string, string>) => {
     const freight = Math.max(0, Number(vals.freightAmount) || 0);
     const advance = Math.max(0, Number(vals.advancePaid) || 0);
-    const balance = Math.max(0, freight - advance);
+    const biltyFee = Math.max(0, Number(vals.biltyFee) || 0);
+    const mazdooriFee = Math.max(0, Number(vals.mazdooriFee) || 0);
+    const basePayable = Math.max(0, freight - advance);
+    const balance = Math.max(0, basePayable + biltyFee + mazdooriFee);
 
     const payload = {
       biltyNumber: editingBilty
@@ -376,9 +476,13 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
       weight: (vals.weight || '').trim(),
       freightAmount: freight,
       advancePaid: advance,
+      biltyFee,
+      mazdooriFee,
       balanceDue: balance,
-      paymentType: (balance === 0 && freight > 0 ? 'Paid' : 'To-Pay') as 'Paid' | 'To-Pay',
-      notes: editingBilty?.notes || '',
+      paymentType: (balance === 0 && freight + biltyFee + mazdooriFee > 0
+        ? 'Paid'
+        : 'To-Pay') as 'Paid' | 'To-Pay',
+      notes: (vals.notes || '').trim(),
     };
 
     if (editingBilty) {
@@ -427,6 +531,8 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
 
   const handleShareWhatsApp = (record: BiltyRecord) => {
     const hasAdv = Number(record.advancePaid) > 0;
+    const biltyFee = Number(record.biltyFee) || 0;
+    const mazdooriFee = Number(record.mazdooriFee) || 0;
     const msg =
       `*${settings.biltyStationery.brandTitleUrdu}*\n` +
       `بلٹی نمبر: #${record.biltyNumber}\n` +
@@ -439,8 +545,11 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
       (record.packagesCount ? `تعداد: ${record.packagesCount}\n` : '') +
       (record.goodsDescription ? `تفصیل مال: ${record.goodsDescription}\n` : '') +
       (record.weight ? `وزن: ${record.weight}\n` : '') +
+      (record.notes ? `ریمارکس: ${record.notes}\n` : '') +
       (record.freightAmount > 0 ? `کل کرایہ: ${formatCurrencyPKR(record.freightAmount)}\n` : '') +
       (hasAdv ? `پیشگی: ${formatCurrencyPKR(record.advancePaid)}\n` : '') +
+      (biltyFee > 0 ? `بلٹی: ${formatCurrencyPKR(biltyFee)}\n` : '') +
+      (mazdooriFee > 0 ? `مزدوری: ${formatCurrencyPKR(mazdooriFee)}\n` : '') +
       `کرایہ قابل ادا: ${formatCurrencyPKR(record.balanceDue)}`;
 
     const targetPhone =
@@ -631,6 +740,20 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                             {t.advanceLabel}: {formatCurrencyPKR(b.advancePaid)}
                           </div>
                         )}
+                        {((b.biltyFee ?? 0) > 0 || (b.mazdooriFee ?? 0) > 0) && (
+                          <div className="font-mono text-[10px] text-slate-500 tabular-nums">
+                            {[
+                              (b.biltyFee ?? 0) > 0
+                                ? `بلٹی: ${formatCurrencyPKR(b.biltyFee!)}`
+                                : '',
+                              (b.mazdooriFee ?? 0) > 0
+                                ? `مزدوری: ${formatCurrencyPKR(b.mazdooriFee!)}`
+                                : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -663,6 +786,11 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                           {[b.goodsDescription, b.packagesCount, b.weight]
                             .filter(Boolean)
                             .join(' · ')}
+                        </div>
+                      )}
+                      {b.notes && (
+                        <div className="text-[11px] text-slate-600 break-words">
+                          {b.notes}
                         </div>
                       )}
                     </div>
@@ -755,6 +883,11 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                           <div className="text-slate-400">
                             {[b.packagesCount, b.weight].filter(Boolean).join(' · ')}
                           </div>
+                          {b.notes && (
+                            <div className="mt-0.5 max-w-[220px] truncate text-[11px] text-slate-500">
+                              {b.notes}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-end whitespace-nowrap">
                           <div className="font-mono font-bold text-slate-900 tabular-nums">
@@ -763,6 +896,20 @@ export const BiltyMaker: React.FC<BiltyMakerProps> = ({
                           {b.advancePaid > 0 && (
                             <div className="font-mono text-[11px] text-amber-700 tabular-nums">
                               {t.advanceLabel}: {formatCurrencyPKR(b.advancePaid)}
+                            </div>
+                          )}
+                          {((b.biltyFee ?? 0) > 0 || (b.mazdooriFee ?? 0) > 0) && (
+                            <div className="font-mono text-[10px] text-slate-500 tabular-nums">
+                              {[
+                                (b.biltyFee ?? 0) > 0
+                                  ? `بلٹی: ${formatCurrencyPKR(b.biltyFee!)}`
+                                  : '',
+                                (b.mazdooriFee ?? 0) > 0
+                                  ? `مزدوری: ${formatCurrencyPKR(b.mazdooriFee!)}`
+                                  : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </div>
                           )}
                         </td>

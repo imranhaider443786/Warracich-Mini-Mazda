@@ -138,15 +138,21 @@ function normalizeOrder(o: OrderEntry): OrderEntry {
 }
 
 function normalizeBilty(b: BiltyRecord): BiltyRecord {
-  const freight = Number(b.freightAmount) || 0;
-  const advance = Number(b.advancePaid) || 0;
+  const freight = Math.max(0, Number(b.freightAmount) || 0);
+  const advance = Math.max(0, Number(b.advancePaid) || 0);
+  const biltyFee = Math.max(0, Number(b.biltyFee) || 0);
+  const mazdooriFee = Math.max(0, Number(b.mazdooriFee) || 0);
   return {
     ...b,
     packagesCount: b.packagesCount !== undefined && b.packagesCount !== null ? String(b.packagesCount) : '',
     weight: b.weight !== undefined && b.weight !== null ? String(b.weight) : '',
     freightAmount: freight,
     advancePaid: advance,
-    balanceDue: Number.isFinite(b.balanceDue) ? b.balanceDue : Math.max(0, freight - advance),
+    biltyFee,
+    mazdooriFee,
+    balanceDue: Number.isFinite(b.balanceDue)
+      ? b.balanceDue
+      : Math.max(0, freight - advance + biltyFee + mazdooriFee),
   };
 }
 

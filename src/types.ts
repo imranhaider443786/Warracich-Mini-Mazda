@@ -42,6 +42,8 @@ export interface BiltyRecord {
   weight: string; // Wazan (supports numeric & alphabetic)
   freightAmount: number; // Total Kiraya
   advancePaid: number; // 0 means not entered -> hidden on Bilty
+  biltyFee?: number; // Bilty charge (0 or omitted -> hidden on Bilty)
+  mazdooriFee?: number; // Mazdoori charge (0 or omitted -> hidden on Bilty)
   balanceDue: number; // Kiraya Qabil-e-Ada
   paymentType: PaymentType;
   notes: string;

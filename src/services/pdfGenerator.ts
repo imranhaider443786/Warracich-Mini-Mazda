@@ -681,15 +681,15 @@ export async function generateBiltyPdfBlob(
   // Cream Double-Bordered 2-Line Driver Box
   ctx.strokeStyle = '#15803d';
   ctx.lineWidth = 1.8;
-  ctx.strokeRect(innerX, y - 22, leftMetaW, 54);
+  ctx.strokeRect(innerX, y - 24, leftMetaW, 58);
   ctx.fillStyle = '#fef9c3';
-  ctx.fillRect(innerX + 3, y - 19, leftMetaW - 6, 48);
-  ctx.strokeRect(innerX + 3, y - 19, leftMetaW - 6, 48);
+  ctx.fillRect(innerX + 3, y - 21, leftMetaW - 6, 52);
+  ctx.strokeRect(innerX + 3, y - 21, leftMetaW - 6, 52);
 
   ctx.fillStyle = '#dc2626';
   ctx.font = getNastaliqFont(700, 14.5);
   ctx.textAlign = 'right';
-  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 12, y - 6);
+  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 12, y - 9);
   ctx.fillText('اور موبائل نمبر:', innerX + leftMetaW - 12, y + 15);
   const drvLblW = 132;
 
@@ -698,25 +698,37 @@ export async function generateBiltyPdfBlob(
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.moveTo(drvLineLeft, y - 1);
-  ctx.lineTo(drvLineRight, y - 1);
-  ctx.moveTo(drvLineLeft, y + 19);
-  ctx.lineTo(drvLineRight, y + 19);
+  ctx.moveTo(drvLineLeft, y + 1);
+  ctx.lineTo(drvLineRight, y + 1);
+  ctx.moveTo(drvLineLeft, y + 25);
+  ctx.lineTo(drvLineRight, y + 25);
   ctx.stroke();
 
-  ctx.fillStyle = '#0f172a';
-  ctx.font = getCleanDataFont(700, 17.5);
-  ctx.fillText(
-    fitText(
-      ctx,
-      [bilty.driverName, bilty.driverPhone].filter(Boolean).join(' · '),
-      drvLineRight - drvLineLeft - 8
-    ),
-    drvLineRight,
-    y - 9
-  );
+  if (bilty.driverName) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = getCleanDataFont(700, 17);
+    ctx.textAlign = 'right';
+    ctx.fillText(
+      fitText(ctx, bilty.driverName, drvLineRight - drvLineLeft - 8),
+      drvLineRight,
+      y - 11
+    );
+  }
 
-  y += 58;
+  if (bilty.driverPhone) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = getMonoFont(700, 16.5);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'right';
+    ctx.fillText(
+      fitText(ctx, bilty.driverPhone, drvLineRight - drvLineLeft - 8),
+      drvLineRight,
+      y + 13
+    );
+    ctx.direction = 'rtl';
+  }
+
+  y += 62;
 
   // Line 3: Side-by-Side Sender (بھیجنے والے:) + Receiver (وصول کرنے والے:) with IDENTICAL Blank Line Lengths
   const halfMetaW = (innerW - 20) / 2; // 594px
@@ -771,9 +783,22 @@ export async function generateBiltyPdfBlob(
   const headerH = 48;
   const bodyH = Math.max(420, footerY - 14 - y - headerH); // ~1102px
 
-  const totalFreight = Number(bilty.freightAmount) || 0;
-  const advanceVal = Number(bilty.advancePaid) || 0;
-  const payable = Math.max(0, totalFreight - advanceVal);
+  const totalFreight = Math.max(0, Number(bilty.freightAmount) || 0);
+  const advanceVal = Math.max(0, Number(bilty.advancePaid) || 0);
+  const basePayable = Math.max(0, totalFreight - advanceVal);
+  const biltyFee = Math.max(0, Number(bilty.biltyFee) || 0);
+  const mazdooriFee = Math.max(0, Number(bilty.mazdooriFee) || 0);
+  const hasExtraCharges = biltyFee > 0 || mazdooriFee > 0;
+  const finalPayable = Math.max(0, basePayable + biltyFee + mazdooriFee);
+  const remarksText = (bilty.notes || '').trim();
+
+  ctx.font = getCleanDataFont(600, 17);
+  const remarkLines = remarksText
+    ? wrapTextLines(ctx, remarksText, 374 - 24, 4)
+    : [];
+  const remarkLineH = 24;
+  const remarksBandH =
+    remarkLines.length > 0 ? Math.max(38, remarkLines.length * remarkLineH + 16) : 0;
 
   const cols = [
     { label: 'تعداد', w: 120, val: bilty.packagesCount || '', mono: false },
@@ -794,7 +819,7 @@ export async function generateBiltyPdfBlob(
     {
       label: 'کرایہ قابل ادا',
       w: 304,
-      val: totalFreight > 0 || payable > 0 ? payable.toLocaleString('en-PK') : '',
+      val: totalFreight > 0 || basePayable > 0 ? basePayable.toLocaleString('en-PK') : '',
       mono: true,
     },
   ];
@@ -864,38 +889,131 @@ export async function generateBiltyPdfBlob(
       ctx.textAlign = 'center';
       ctx.fillText(col.val, cx - col.w / 2, y + headerH + 78);
       ctx.direction = 'rtl';
+
+      if (idx === 5 && hasExtraCharges) {
+        const cellLeft = cx - col.w;
+        const boxX = cellLeft + 14;
+        const boxW = col.w - 28;
+        const boxH = 44;
+        let extraY = y + headerH + 122;
+
+        const extraRows: { label: string; amount: number }[] = [];
+        if (biltyFee > 0) extraRows.push({ label: 'بلٹی', amount: biltyFee });
+        if (mazdooriFee > 0) extraRows.push({ label: 'مزدوری', amount: mazdooriFee });
+
+        extraRows.forEach((item) => {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(boxX, extraY, boxW, boxH);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(boxX, extraY, boxW, boxH);
+
+          ctx.fillStyle = '#dc2626';
+          ctx.font = getNastaliqFont(700, 17);
+          ctx.textAlign = 'right';
+          ctx.fillText(item.label, boxX + boxW - 12, extraY + boxH / 2 + 1);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = getMonoFont(700, 20);
+          ctx.direction = 'ltr';
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            item.amount.toLocaleString('en-PK'),
+            boxX + 12,
+            extraY + boxH / 2 + 1
+          );
+          ctx.direction = 'rtl';
+          extraY += boxH + 10;
+        });
+      }
     } else {
       ctx.font = getCleanDataFont(700, 24);
       ctx.textAlign = 'center';
-      const maxGoodsLines = Math.max(1, Math.floor((bodyH - 130) / 42));
+      const bottomClearance = idx === 1 ? 130 + remarksBandH : 130;
+      const maxGoodsLines = Math.max(1, Math.floor((bodyH - bottomClearance) / 42));
       const lines = wrapTextLines(ctx, col.val, col.w - 24, maxGoodsLines);
       lines.forEach((ln, li) => {
         ctx.fillText(ln, cx - col.w / 2, y + headerH + 68 + li * 42);
       });
-      if (idx === 1 && bilty.notes) {
-        const noteStartY = y + headerH + 76 + lines.length * 42;
-        if (noteStartY < y + headerH + bodyH - 64) {
-          ctx.fillStyle = '#334155';
-          ctx.font = getCleanDataFont(400, 17);
-          const noteLines = wrapTextLines(ctx, bilty.notes, col.w - 28, 3);
-          noteLines.forEach((nl, nli) => {
-            const ny = noteStartY + nli * 24;
-            if (ny < y + headerH + bodyH - 48) {
-              ctx.fillText(nl, cx - col.w / 2, ny);
-            }
-          });
-        }
-      }
     }
 
     cx -= col.w;
   });
 
-  // Motto + Manager Signature inside bottom of Tafseel Maal cell
+  // Bottom Grand Total Bar spanning the 3 Freight Columns (کل کرایہ + پیشگی + کرایہ قابل ادا)
+  if (hasExtraCharges) {
+    const freightSpanW = 156 + 144 + 304; // 604px from innerX
+    const totalBarH = 54;
+    const totalBarY = y + headerH + bodyH - totalBarH;
+
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(innerX + 1, totalBarY, freightSpanW - 2, totalBarH - 1);
+
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(innerX, totalBarY);
+    ctx.lineTo(innerX + freightSpanW, totalBarY);
+    ctx.stroke();
+
+    // Keep right divider of کل کرایہ crisp down through total bar
+    ctx.beginPath();
+    ctx.moveTo(innerX + freightSpanW, totalBarY);
+    ctx.lineTo(innerX + freightSpanW, y + headerH + bodyH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#dc2626';
+    ctx.font = getNastaliqFont(700, 18.5);
+    ctx.textAlign = 'right';
+    ctx.fillText('کل قابل ادا', innerX + freightSpanW - 18, totalBarY + totalBarH / 2 + 1);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = getMonoFont(700, 26);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillText(
+      finalPayable.toLocaleString('en-PK'),
+      innerX + 20,
+      totalBarY + totalBarH / 2 + 1
+    );
+    ctx.direction = 'rtl';
+
+    // Re-stroke outer frame cleanly over total bar edges
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(innerX, y, innerW, headerH + bodyH);
+  }
+
+  // Motto + Manager Signature inside bottom of Tafseel Maal cell (+ optional Full-Width Remarks row directly above it)
   const mottoClean = (st.mottoUrdu || '')
     .replace(/\s*[☆★]?\s*دستخط منیجر\s*$/, '')
     .trim();
   const mottoY = y + headerH + bodyH - 22;
+
+  if (remarkLines.length > 0) {
+    const bandBottomY = mottoY - 20;
+    const bandTopY = bandBottomY - remarksBandH;
+    const cellLeftX = tafseelCellRight - tafseelCellW;
+
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.45)';
+    ctx.fillRect(cellLeftX + 2, bandTopY, tafseelCellW - 4, remarksBandH);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cellLeftX + 2, bandTopY);
+    ctx.lineTo(tafseelCellRight - 2, bandTopY);
+    ctx.moveTo(cellLeftX + 2, bandBottomY);
+    ctx.lineTo(tafseelCellRight - 2, bandBottomY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = getCleanDataFont(600, 17);
+    ctx.textAlign = 'right';
+    remarkLines.forEach((rl, rIdx) => {
+      ctx.fillText(rl, tafseelCellRight - 12, bandTopY + 18 + rIdx * remarkLineH);
+    });
+  }
+
   ctx.fillStyle = '#dc2626';
   ctx.font = getNastaliqFont(700, 14.5);
   ctx.textAlign = 'right';
