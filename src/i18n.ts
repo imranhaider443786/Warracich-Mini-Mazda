@@ -36,11 +36,11 @@ export const DEFAULT_BILTY_STATIONERY = {
   brandTitleUrdu: 'وڑائچ منی مزدا گڈز',
   brandSubtitleUrdu: 'ٹرانسپورٹ کمپنی اوکاڑہ بائی پاس 466 روڈ سمندری',
   groupBadgeUrdu: '43 گروپ قلندر پاک زندہ باد',
-  primaryContactTitle: 'عمران حیدر وڑائچ سمندری والے',
+  primaryContactTitle: 'عمران حیدر وڑائچ (چاچا وڑائچ)',
   primaryContactPhones: [
-    '0300-7285443',
     '0300-7249443',
     '0324-7220443',
+    '0300-7285443',
     '0342-1979443',
   ],
   secondaryContactTitle: 'اصغر مغل',
@@ -61,6 +61,21 @@ export const DEFAULT_BILTY_STATIONERY = {
     '7۔ ایجنسی یا کمپنی کسی بھی غیر قانونی مال کی ذمہ دار نہ ہوگی۔',
   ],
 };
+
+export function splitContactNameAndNickname(title: string): {
+  mainName: string;
+  nickname: string;
+} {
+  const trimmed = (title || '').trim();
+  const match = trimmed.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (match && match[1].trim()) {
+    return {
+      mainName: match[1].trim(),
+      nickname: `(${match[2].trim()})`,
+    };
+  }
+  return { mainName: trimmed, nickname: '' };
+}
 
 export const DEFAULT_SETTINGS: AddaSettings = {
   addaName: 'Warraich Mini Mazda Goods',

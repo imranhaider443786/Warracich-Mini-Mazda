@@ -39,11 +39,37 @@ export function migrateStationerySettings(
       ? DEFAULT_BILTY_STATIONERY.patronDesignationUrdu
       : savedStationery!.patronDesignationUrdu!;
 
+  const oldDefaultPhones = [
+    '0300-7285443',
+    '0300-7249443',
+    '0324-7220443',
+    '0342-1979443',
+  ];
+  const savedPhones = Array.isArray(savedStationery?.primaryContactPhones)
+    ? savedStationery.primaryContactPhones.map((p) => String(p).trim()).filter(Boolean)
+    : [];
+  const isOldDefaultPhones =
+    savedPhones.length === 0 ||
+    (savedPhones.length === oldDefaultPhones.length &&
+      savedPhones.every((p, idx) => p === oldDefaultPhones[idx]));
+
+  const rawContactTitle = savedStationery?.primaryContactTitle?.trim() || '';
+  const migratedContactTitle =
+    !rawContactTitle ||
+    rawContactTitle === 'عمران حیدر وڑائچ سمندری والے' ||
+    rawContactTitle === 'عمران حیدر وڑائچ'
+      ? DEFAULT_BILTY_STATIONERY.primaryContactTitle
+      : savedStationery!.primaryContactTitle!;
+
   return {
     ...DEFAULT_BILTY_STATIONERY,
     ...(savedStationery || {}),
     brandTitleUrdu: migratedBrandTitle,
     brandSubtitleUrdu: migratedBrandSubtitle,
+    primaryContactTitle: migratedContactTitle,
+    primaryContactPhones: isOldDefaultPhones
+      ? [...DEFAULT_BILTY_STATIONERY.primaryContactPhones]
+      : savedPhones,
     patronLabelUrdu: migratedPatronLabel,
     patronNameUrdu:
       savedStationery?.patronNameUrdu?.trim() || DEFAULT_BILTY_STATIONERY.patronNameUrdu,

@@ -41,7 +41,7 @@
 
 .bilty-outline-back-lg {
   color: #dc2626;
-  -webkit-text-stroke: 7.5px #dc2626;
+  -webkit-text-stroke: 8.5px #dc2626;
   paint-order: stroke fill;
   text-shadow: 3px 3px 0 #0f172a, 1.5px 1.5px 0 #7f1d1d;
 }

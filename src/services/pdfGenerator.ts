@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import {
   formatCurrencyPKR,
+  splitContactNameAndNickname,
   translateCategory,
   translateDriverStatus,
   translateUnit,
@@ -366,7 +367,7 @@ export async function generateBiltyPdfBlob(
   const rightEdge = innerX + innerW; // 1224px
   let y = 14;
 
-  // ── TOP BANNER (Compact A4 Portrait) ──
+  // ── TOP BANNER (Enlarged Header & Balanced A4 Portrait) ──
   const rightHalfW = 688;
   const rightZoneStart = rightEdge - rightHalfW; // 536px
   const leftHalfW = innerW - rightHalfW - 16; // 504px
@@ -379,19 +380,19 @@ export async function generateBiltyPdfBlob(
 
   ctx.fillStyle = '#0f172a';
   if (isDefaultSlogan || sloganClean.includes('786')) {
-    ctx.font = getCleanDataFont(700, 22);
+    ctx.font = getCleanDataFont(700, 30);
     ctx.direction = 'ltr';
     ctx.textAlign = 'center';
-    ctx.fillText('786', brandCenterX, y + 12);
+    ctx.fillText('786', brandCenterX, y + 18);
     ctx.direction = 'rtl';
   } else {
-    ctx.font = getNastaliqFont(700, 16);
+    ctx.font = getNastaliqFont(700, 21);
     ctx.textAlign = 'center';
-    ctx.fillText(st.topSloganUrdu, brandCenterX, y + 12);
+    ctx.fillText(st.topSloganUrdu, brandCenterX, y + 18);
   }
 
-  // 2) Masthead Block: جیوے above start of وڑائچ, رجسٹرڈ above end of گڈز, Full-Width Business Name
-  const mastheadY = y + 80;
+  // 2) Masthead Block: جیوے above start of وڑائچ, رجسٹرڈ above end of گڈز, Larger Full-Width Business Name
+  const mastheadY = y + 126;
   const titleTrimmed = (st.brandTitleUrdu || '').trim();
   const hasSamundriSuffix =
     titleTrimmed.endsWith('سمندری') && titleTrimmed.length > 7;
@@ -401,11 +402,11 @@ export async function generateBiltyPdfBlob(
   const citySuffix = hasSamundriSuffix ? 'سمندری' : '';
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = getNastaliqFont(700, 18);
+  ctx.font = getNastaliqFont(700, 22);
   ctx.textAlign = 'right';
-  ctx.fillText('جیوے', rightEdge - 4, mastheadY - 33);
+  ctx.fillText('جیوے', rightEdge - 4, mastheadY - 46);
   ctx.textAlign = 'left';
-  ctx.fillText('رجسٹرڈ', rightZoneStart + 4, mastheadY - 33);
+  ctx.fillText('رجسٹرڈ', rightZoneStart + 4, mastheadY - 46);
 
   const mastheadLeftBound = rightZoneStart + 4;
   const mastheadRightBound = rightEdge - 4;
@@ -416,14 +417,14 @@ export async function generateBiltyPdfBlob(
   ctx.translate(mastheadCenterX, mastheadY);
   ctx.rotate(-0.007);
 
-  let mastFontSize = 52;
-  const gapW = 10;
+  let mastFontSize = 68;
+  const gapW = 12;
   const measureHeadline = (sz: number) => {
     ctx.font = getNastaliqFont(700, sz);
     const mW = ctx.measureText(mainMasthead).width;
     let cW = 0;
     if (citySuffix) {
-      ctx.font = getNastaliqFont(700, Math.round(sz * 0.72));
+      ctx.font = getNastaliqFont(700, Math.round(sz * 0.7));
       cW = ctx.measureText(citySuffix).width + gapW;
     }
     return {
@@ -436,13 +437,13 @@ export async function generateBiltyPdfBlob(
   let dims = measureHeadline(mastFontSize);
   if (dims.total > targetMastheadW) {
     mastFontSize = Math.max(
-      38,
+      44,
       Math.floor(mastFontSize * (targetMastheadW / Math.max(1, dims.total)))
     );
     dims = measureHeadline(mastFontSize);
   }
   const stretchX = Math.max(
-    0.75,
+    0.65,
     Math.min(2.05, targetMastheadW / Math.max(1, dims.total))
   );
   ctx.scale(stretchX, 1);
@@ -458,16 +459,16 @@ export async function generateBiltyPdfBlob(
   // Standout Business Name: Extra-Bold Yellow fill (#fde047) + Thick Red outline (#dc2626) + Dark 3D shadow
   ctx.save();
   ctx.shadowColor = '#0f172a';
-  ctx.shadowOffsetX = 3.5;
-  ctx.shadowOffsetY = 3.5;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 4;
   ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 11;
+  ctx.lineWidth = 13;
   ctx.lineJoin = 'round';
   ctx.strokeText(mainMasthead, mainCenterX, 0);
   ctx.restore();
   ctx.save();
   ctx.strokeStyle = '#fde047';
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.8;
   ctx.lineJoin = 'round';
   ctx.strokeText(mainMasthead, mainCenterX, 0);
   ctx.fillStyle = '#fde047';
@@ -475,40 +476,40 @@ export async function generateBiltyPdfBlob(
   ctx.restore();
 
   if (citySuffix) {
-    ctx.font = getNastaliqFont(700, Math.round(mastFontSize * 0.72));
+    ctx.font = getNastaliqFont(700, Math.round(mastFontSize * 0.7));
     ctx.save();
     ctx.shadowColor = '#0f172a';
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowOffsetX = 2.5;
+    ctx.shadowOffsetY = 2.5;
     ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 5.5;
+    ctx.lineWidth = 6.5;
     ctx.lineJoin = 'round';
-    ctx.strokeText(citySuffix, cityCenterX, 5);
+    ctx.strokeText(citySuffix, cityCenterX, 6);
     ctx.restore();
     ctx.fillStyle = '#fde047';
-    ctx.fillText(citySuffix, cityCenterX, 5);
+    ctx.fillText(citySuffix, cityCenterX, 6);
   }
 
   ctx.restore();
 
   // 3) Deduplicated Subtitle flanked by triple horizontal rules
-  const subY = y + 140;
+  const subY = y + 226;
   const subtitleClean = (st.brandSubtitleUrdu || '')
     .trim()
     .replace(/^گڈز\s+/, '');
   ctx.fillStyle = '#0f172a';
-  ctx.font = getNastaliqFont(700, 15.5);
+  ctx.font = getNastaliqFont(700, 19);
   ctx.textAlign = 'center';
-  const subText = fitText(ctx, subtitleClean, rightHalfW - 80);
+  const subText = fitText(ctx, subtitleClean, rightHalfW - 72);
   const subTextW = ctx.measureText(subText).width;
   ctx.fillText(subText, brandCenterX, subY);
 
-  const ruleGap = 10;
+  const ruleGap = 12;
   const leftRuleEnd = brandCenterX - subTextW / 2 - ruleGap;
   const rightRuleStart = brandCenterX + subTextW / 2 + ruleGap;
-  [-4, 0, 4].forEach((offset, i) => {
+  [-5, 0, 5].forEach((offset, i) => {
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = i === 1 ? 1.1 : 1.6;
+    ctx.lineWidth = i === 1 ? 1.2 : 1.8;
     if (leftRuleEnd > rightZoneStart + 6) {
       ctx.beginPath();
       ctx.moveTo(rightZoneStart, subY + offset);
@@ -523,44 +524,113 @@ export async function generateBiltyPdfBlob(
     }
   });
 
-  // 4) Left Side Contact Cards (Natural Bold Nastaliq Imran Haider Box + Double-Bordered Egg/Oval Stamps)
-  const badgeColW = 164;
-  const yellowW = leftHalfW - badgeColW - 10; // 330px
+  // 4) Left Side Contact Cards (Larger Imran Haider Box + Taller Double-Bordered Egg/Oval Stamps)
+  const badgeColW = 152;
+  const yellowW = leftHalfW - badgeColW - 10; // 342px
   const yellowX = innerX + badgeColW + 10;
-  const bannerBoxH = 174;
+  const bannerBoxH = 276;
 
-  // Yellow Box: Bold Urdu Nastaliq natural width without stretching + crisp spacing above phone numbers
+  // Yellow Box: Multi-line natural Nastaliq name with full breathing room + tightly stacked phone numbers
   ctx.fillStyle = '#fef3c7';
   ctx.fillRect(yellowX, y, yellowW, bannerBoxH);
   ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.4;
   ctx.strokeRect(yellowX, y, yellowW, bannerBoxH);
 
-  ctx.font = getNastaliqFont(700, 17);
-  const rawTitleW = Math.max(1, ctx.measureText(st.primaryContactTitle).width);
-  const titleScaleX =
-    rawTitleW > yellowW - 18 ? Math.max(0.68, (yellowW - 18) / rawTitleW) : 1;
-  ctx.save();
-  ctx.translate(yellowX + yellowW / 2, y + 24);
-  if (titleScaleX < 1) {
-    ctx.scale(titleScaleX, 1);
+  const phonesToDraw = st.primaryContactPhones.slice(0, 4);
+  const phoneLineStep = 29;
+  const bottomPhoneY = y + bannerBoxH - 18;
+  const topPhoneY =
+    bottomPhoneY - Math.max(0, phonesToDraw.length - 1) * phoneLineStep;
+  const titleAreaTop = y + 8;
+  const titleAreaBottom = topPhoneY - 22;
+  const titleAreaHeight = Math.max(60, titleAreaBottom - titleAreaTop);
+  const usableTitleW = yellowW - 18;
+  const { mainName: contactMainName, nickname: contactNickname } =
+    splitContactNameAndNickname(st.primaryContactTitle);
+
+  if (contactNickname) {
+    const mainY = titleAreaTop + Math.round(titleAreaHeight * 0.31);
+    const nickY = titleAreaTop + Math.round(titleAreaHeight * 0.78);
+
+    // Line 1: Enlarged Primary Name (عمران حیدر وڑائچ)
+    ctx.font = getNastaliqFont(700, 38);
+    const rawMainW = Math.max(1, ctx.measureText(contactMainName).width);
+    const mainScaleX =
+      rawMainW > usableTitleW ? Math.max(0.55, usableTitleW / rawMainW) : 1;
+    ctx.save();
+    ctx.translate(yellowX + yellowW / 2, mainY);
+    if (mainScaleX < 1) {
+      ctx.scale(mainScaleX, 1);
+    }
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 0.9;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#dc2626';
+    ctx.textAlign = 'center';
+    ctx.strokeText(contactMainName, 0, 0);
+    ctx.fillText(contactMainName, 0, 0);
+    ctx.restore();
+
+    // Line 2: Smaller Bracketed Nickname in Same Bold Red ((چاچا وڑائچ)) with generous clearance
+    ctx.font = getNastaliqFont(700, 21);
+    const rawNickW = Math.max(1, ctx.measureText(contactNickname).width);
+    const nickScaleX =
+      rawNickW > usableTitleW ? Math.max(0.55, usableTitleW / rawNickW) : 1;
+    ctx.save();
+    ctx.translate(yellowX + yellowW / 2, nickY);
+    if (nickScaleX < 1) {
+      ctx.scale(nickScaleX, 1);
+    }
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 0.65;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#dc2626';
+    ctx.textAlign = 'center';
+    ctx.strokeText(contactNickname, 0, 0);
+    ctx.fillText(contactNickname, 0, 0);
+    ctx.restore();
+  } else {
+    let titleFontSize = 28;
+    ctx.font = getNastaliqFont(700, titleFontSize);
+    let titleLines = wrapTextLines(ctx, contactMainName, usableTitleW, 3);
+    if (titleLines.length > 2) {
+      titleFontSize = 22;
+      ctx.font = getNastaliqFont(700, titleFontSize);
+      titleLines = wrapTextLines(ctx, contactMainName, usableTitleW, 3);
+    }
+    const titleLineStep = titleLines.length > 2 ? 36 : 48;
+    const totalTitleBlockH = (titleLines.length - 1) * titleLineStep;
+    const firstTitleY =
+      titleAreaTop + Math.max(20, (titleAreaHeight - totalTitleBlockH) / 2);
+
+    titleLines.forEach((line, lIdx) => {
+      const rawLineW = Math.max(1, ctx.measureText(line).width);
+      const lineScaleX =
+        rawLineW > usableTitleW ? Math.max(0.55, usableTitleW / rawLineW) : 1;
+      ctx.save();
+      ctx.translate(yellowX + yellowW / 2, firstTitleY + lIdx * titleLineStep);
+      if (lineScaleX < 1) {
+        ctx.scale(lineScaleX, 1);
+      }
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 0.75;
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#dc2626';
+      ctx.textAlign = 'center';
+      ctx.strokeText(line, 0, 0);
+      ctx.fillText(line, 0, 0);
+      ctx.restore();
+    });
   }
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 0.65;
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = '#dc2626';
-  ctx.textAlign = 'center';
-  ctx.strokeText(st.primaryContactTitle, 0, 0);
-  ctx.fillText(st.primaryContactTitle, 0, 0);
-  ctx.restore();
 
   ctx.fillStyle = '#dc2626';
   ctx.direction = 'ltr';
-  st.primaryContactPhones.slice(0, 4).forEach((ph, idx) => {
-    const py = y + 66 + idx * 27;
-    ctx.font = getCondensedFont(700, 26);
+  phonesToDraw.forEach((ph, idx) => {
+    const py = topPhoneY + idx * phoneLineStep;
+    ctx.font = getCondensedFont(700, 32);
     const numW = Math.max(1, ctx.measureText(ph).width);
-    const numScaleX = Math.max(0.85, Math.min(2.2, (yellowW - 12) / numW));
+    const numScaleX = Math.max(0.85, Math.min(2.25, (yellowW - 18) / numW));
     ctx.save();
     ctx.translate(yellowX + yellowW / 2, py);
     ctx.scale(numScaleX, 1);
@@ -585,26 +655,26 @@ export async function generateBiltyPdfBlob(
     const ry = sh / 2 - 2;
     ctx.save();
     ctx.strokeStyle = bgColor;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.ellipse(cxOval, cyOval, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = bgColor;
     ctx.beginPath();
-    ctx.ellipse(cxOval, cyOval, rx - 4, ry - 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(cxOval, cyOval, rx - 4.5, ry - 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(cxOval, cyOval, rx - 4.8, ry - 4.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(cxOval, cyOval, rx - 5.2, ry - 5.2, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   };
 
-  const stickerGap = 6;
-  const stickerH = (bannerBoxH - stickerGap) / 2; // 84px each
+  const stickerGap = 8;
+  const stickerH = (bannerBoxH - stickerGap) / 2; // 132px each
   const badgeCx = innerX + badgeColW / 2;
 
   // Top Oval Badge: 43 گروپ قلندر پاک زندہ باد (Red)
@@ -616,16 +686,16 @@ export async function generateBiltyPdfBlob(
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   if (groupParts.length === 2) {
-    ctx.font = getNastaliqFont(700, 14);
-    ctx.fillText(groupParts[0], badgeCx, y + stickerH / 2 - 14);
-    ctx.font = getNastaliqFont(700, 11.8);
+    ctx.font = getNastaliqFont(700, 18);
+    ctx.fillText(groupParts[0], badgeCx, y + stickerH / 2 - 20);
+    ctx.font = getNastaliqFont(700, 14.5);
     ctx.fillText(
       fitText(ctx, groupParts[1], badgeColW - 28),
       badgeCx,
-      y + stickerH / 2 + 12
+      y + stickerH / 2 + 18
     );
   } else {
-    ctx.font = getNastaliqFont(700, 13.5);
+    ctx.font = getNastaliqFont(700, 17);
     ctx.fillText(
       fitText(ctx, groupText, badgeColW - 28),
       badgeCx,
@@ -638,14 +708,14 @@ export async function generateBiltyPdfBlob(
   drawDoubleOvalStamp(innerX, sy2, badgeColW, stickerH, '#0f7a38');
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = getCleanDataFont(700, 21.5);
-  ctx.fillText('24', badgeCx, sy2 + stickerH / 2 - 13);
-  ctx.font = getNastaliqFont(700, 13);
-  ctx.fillText('گھنٹے سروس', badgeCx, sy2 + stickerH / 2 + 14);
+  ctx.font = getCleanDataFont(700, 28);
+  ctx.fillText('24', badgeCx, sy2 + stickerH / 2 - 19);
+  ctx.font = getNastaliqFont(700, 17.5);
+  ctx.fillText('گھنٹے سروس', badgeCx, sy2 + stickerH / 2 + 20);
 
-  y += bannerBoxH + 14;
+  y += bannerBoxH + 26;
 
-  // ── PHYSICAL-PAD METADATA LAYOUT (Preserved Placement & Equal Blank Lines) ──
+  // ── PHYSICAL-PAD METADATA LAYOUT (Larger Entries & Clearer Row Spacing) ──
   const drawFieldLine = (
     xStartRight: number,
     width: number,
@@ -653,16 +723,19 @@ export async function generateBiltyPdfBlob(
     label: string,
     val: string,
     mono = false,
-    drawUnderline = true
+    drawUnderline = true,
+    valFontSize = 24
   ) => {
     ctx.fillStyle = '#dc2626';
-    ctx.font = getNastaliqFont(700, 18.5);
+    ctx.font = getNastaliqFont(700, 22);
     ctx.textAlign = 'right';
     ctx.fillText(label, xStartRight, yPos);
-    const labelW = ctx.measureText(label).width + 10;
+    const labelW = ctx.measureText(label).width + 12;
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = mono ? getMonoFont(700, 19.5) : getCleanDataFont(700, 19.5);
+    ctx.font = mono
+      ? getMonoFont(700, valFontSize)
+      : getCleanDataFont(700, valFontSize);
     if (mono) ctx.direction = 'ltr';
     ctx.textAlign = mono ? 'left' : 'right';
     const valX = mono ? xStartRight - width + 8 : xStartRight - labelW;
@@ -671,10 +744,10 @@ export async function generateBiltyPdfBlob(
 
     if (drawUnderline) {
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(xStartRight - width + 8, yPos + 17);
-      ctx.lineTo(xStartRight, yPos + 17);
+      ctx.moveTo(xStartRight - width + 8, yPos + 21);
+      ctx.lineTo(xStartRight, yPos + 21);
       ctx.stroke();
     }
   };
@@ -683,67 +756,67 @@ export async function generateBiltyPdfBlob(
   const leftMetaW = innerW - rightMetaW - 20; // 598px
 
   // Line 1: Right = Bilty No | Left = Date + Gari No
-  drawFieldLine(rightEdge, 260, y, 'بلٹی نمبر', bilty.biltyNumber, true, false);
-  drawFieldLine(innerX + leftMetaW, 290, y, 'تاریخ:', bilty.date, true);
-  drawFieldLine(innerX + 296, 296, y, 'گاڑی نمبر:', bilty.gariNumber, true);
+  drawFieldLine(rightEdge, 280, y, 'بلٹی نمبر', bilty.biltyNumber, true, false, 29);
+  drawFieldLine(innerX + leftMetaW, 290, y, 'تاریخ:', bilty.date, true, true, 23);
+  drawFieldLine(innerX + 296, 296, y, 'گاڑی نمبر:', bilty.gariNumber, true, true, 23);
 
-  y += 42;
+  y += 58;
 
   // Line 2: Right = Az + Ta | Left = Cream Double-Bordered 2-Line Driver Box
-  drawFieldLine(rightEdge, 288, y + 4, 'از:', bilty.fromCity);
-  drawFieldLine(rightEdge - 302, 288, y + 4, 'تا:', bilty.toCity);
+  drawFieldLine(rightEdge, 288, y + 12, 'از:', bilty.fromCity);
+  drawFieldLine(rightEdge - 302, 288, y + 12, 'تا:', bilty.toCity);
 
   // Cream Double-Bordered 2-Line Driver Box
   ctx.strokeStyle = '#15803d';
-  ctx.lineWidth = 1.8;
-  ctx.strokeRect(innerX, y - 22, leftMetaW, 56);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(innerX, y - 26, leftMetaW, 78);
   ctx.fillStyle = '#fef9c3';
-  ctx.fillRect(innerX + 3, y - 19, leftMetaW - 6, 50);
-  ctx.strokeRect(innerX + 3, y - 19, leftMetaW - 6, 50);
+  ctx.fillRect(innerX + 3.5, y - 22.5, leftMetaW - 7, 71);
+  ctx.strokeRect(innerX + 3.5, y - 22.5, leftMetaW - 7, 71);
 
   ctx.fillStyle = '#dc2626';
-  ctx.font = getNastaliqFont(700, 14.5);
+  ctx.font = getNastaliqFont(700, 18);
   ctx.textAlign = 'right';
-  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 12, y - 8);
-  ctx.fillText('اور موبائل نمبر:', innerX + leftMetaW - 12, y + 14);
-  const drvLblW = 132;
+  ctx.fillText('ڈرائیور کا نام', innerX + leftMetaW - 14, y - 6);
+  ctx.fillText('اور موبائل نمبر:', innerX + leftMetaW - 14, y + 23);
+  const drvLblW = 162;
 
-  const drvLineLeft = innerX + 14;
+  const drvLineLeft = innerX + 16;
   const drvLineRight = innerX + leftMetaW - drvLblW;
   ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.3;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(drvLineLeft, y + 1);
-  ctx.lineTo(drvLineRight, y + 1);
-  ctx.moveTo(drvLineLeft, y + 23);
-  ctx.lineTo(drvLineRight, y + 23);
+  ctx.moveTo(drvLineLeft, y + 7);
+  ctx.lineTo(drvLineRight, y + 7);
+  ctx.moveTo(drvLineLeft, y + 37);
+  ctx.lineTo(drvLineRight, y + 37);
   ctx.stroke();
 
   if (bilty.driverName) {
     ctx.fillStyle = '#0f172a';
-    ctx.font = getCleanDataFont(700, 17);
+    ctx.font = getCleanDataFont(700, 22);
     ctx.textAlign = 'right';
     ctx.fillText(
       fitText(ctx, bilty.driverName, drvLineRight - drvLineLeft - 8),
       drvLineRight,
-      y - 10
+      y - 7
     );
   }
 
   if (bilty.driverPhone) {
     ctx.fillStyle = '#0f172a';
-    ctx.font = getMonoFont(700, 16);
+    ctx.font = getMonoFont(700, 21);
     ctx.direction = 'ltr';
     ctx.textAlign = 'right';
     ctx.fillText(
       fitText(ctx, bilty.driverPhone, drvLineRight - drvLineLeft - 8),
       drvLineRight,
-      y + 12
+      y + 23
     );
     ctx.direction = 'rtl';
   }
 
-  y += 58;
+  y += 84;
 
   // Line 3: Side-by-Side Sender (بھیجنے والے:) + Receiver (وصول کرنے والے:) with IDENTICAL Blank Line Lengths
   const halfMetaW = (innerW - 20) / 2; // 594px
@@ -754,9 +827,9 @@ export async function generateBiltyPdfBlob(
     label: string,
     val: string
   ) => {
-    const fixedLabelSlot = 114;
+    const fixedLabelSlot = 144;
     ctx.fillStyle = '#dc2626';
-    ctx.font = getNastaliqFont(700, 18);
+    ctx.font = getNastaliqFont(700, 22);
     ctx.textAlign = 'right';
     ctx.fillText(label, xStartRight, yPos);
 
@@ -764,14 +837,14 @@ export async function generateBiltyPdfBlob(
     const lineLeft = xStartRight - width + 8;
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = getCleanDataFont(700, 19);
+    ctx.font = getCleanDataFont(700, 24);
     ctx.fillText(fitText(ctx, val || '', lineRight - lineLeft - 8), lineRight, yPos);
 
     ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(lineLeft, yPos + 16);
-    ctx.lineTo(lineRight, yPos + 16);
+    ctx.moveTo(lineLeft, yPos + 21);
+    ctx.lineTo(lineRight, yPos + 21);
     ctx.stroke();
   };
 
@@ -790,13 +863,13 @@ export async function generateBiltyPdfBlob(
     [bilty.receiverName, bilty.receiverPhone].filter(Boolean).join(' · ')
   );
 
-  y += 26;
+  y += 40;
 
-  // ── FULL-HEIGHT 6-COLUMN GREEN CONSIGNMENT TABLE FILLING A4 PORTRAIT ──
+  // ── BALANCED 6-COLUMN GREEN CONSIGNMENT TABLE (~16.5% SHORTER BOX TO FIT ENLARGED HEADER) ──
   const footerH = 208;
   const footerY = H - 14 - footerH; // 1532px
-  const headerH = 48;
-  const bodyH = Math.max(460, footerY - 12 - y - headerH);
+  const headerH = 52;
+  const bodyH = Math.max(460, footerY - 14 - y - headerH);
 
   const totalFreight = Math.max(0, Number(bilty.freightAmount) || 0);
   const advanceVal = Math.max(0, Number(bilty.advancePaid) || 0);
@@ -876,7 +949,7 @@ export async function generateBiltyPdfBlob(
     }
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = getNastaliqFont(700, 20.5);
+    ctx.font = getNastaliqFont(700, 22);
     ctx.textAlign = 'center';
     ctx.fillText(col.label, cx - col.w / 2, y + headerH / 2 + 1);
 
