@@ -16,6 +16,8 @@ import {
 
 import {
   loadHalftoneTruckCanvas,
+  loadImageAsset,
+  MANAGER_SIGNATURE_DATA_URL,
   TRUCK_WATERMARK_URL,
 } from './biltyArtwork';
 
@@ -344,11 +346,13 @@ export async function generateBiltyPdfBlob(
     ]);
   }
 
-  const truckRes = await Promise.allSettled([
+  const [truckRes, sigRes] = await Promise.allSettled([
     loadHalftoneTruckCanvas(TRUCK_WATERMARK_URL),
+    loadImageAsset(MANAGER_SIGNATURE_DATA_URL),
   ]);
   const truckCanvas =
-    truckRes[0].status === 'fulfilled' ? truckRes[0].value : null;
+    truckRes.status === 'fulfilled' ? truckRes.value : null;
+  const sigImg = sigRes.status === 'fulfilled' ? sigRes.value : null;
 
   // Logical A4 portrait coordinates backed by 2x HiDPI (2480 x 3508 = 300 DPI)
   const W = 1240;
@@ -519,35 +523,42 @@ export async function generateBiltyPdfBlob(
     }
   });
 
-  // 4) Left Side Contact Cards (Compact Edge-Fitted Imran Haider Box + Double-Bordered Paired Stickers)
+  // 4) Left Side Contact Cards (Natural Bold Nastaliq Imran Haider Box + Double-Bordered Egg/Oval Stamps)
   const badgeColW = 164;
   const yellowW = leftHalfW - badgeColW - 10; // 330px
   const yellowX = innerX + badgeColW + 10;
-  const bannerBoxH = 160;
+  const bannerBoxH = 174;
 
-  // Yellow Box: Title & Numbers stretched edge-to-edge with clear non-overlapping vertical gap
+  // Yellow Box: Bold Urdu Nastaliq natural width without stretching + crisp spacing above phone numbers
   ctx.fillStyle = '#fef3c7';
   ctx.fillRect(yellowX, y, yellowW, bannerBoxH);
   ctx.strokeStyle = '#d97706';
   ctx.lineWidth = 2;
   ctx.strokeRect(yellowX, y, yellowW, bannerBoxH);
 
-  ctx.font = getNastaliqFont(700, 16);
+  ctx.font = getNastaliqFont(700, 17);
   const rawTitleW = Math.max(1, ctx.measureText(st.primaryContactTitle).width);
-  const titleScaleX = Math.max(0.75, Math.min(2.0, (yellowW - 12) / rawTitleW));
+  const titleScaleX =
+    rawTitleW > yellowW - 18 ? Math.max(0.68, (yellowW - 18) / rawTitleW) : 1;
   ctx.save();
-  ctx.translate(yellowX + yellowW / 2, y + 13);
-  ctx.scale(titleScaleX, 1);
+  ctx.translate(yellowX + yellowW / 2, y + 24);
+  if (titleScaleX < 1) {
+    ctx.scale(titleScaleX, 1);
+  }
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 0.65;
+  ctx.lineJoin = 'round';
   ctx.fillStyle = '#dc2626';
   ctx.textAlign = 'center';
+  ctx.strokeText(st.primaryContactTitle, 0, 0);
   ctx.fillText(st.primaryContactTitle, 0, 0);
   ctx.restore();
 
   ctx.fillStyle = '#dc2626';
   ctx.direction = 'ltr';
   st.primaryContactPhones.slice(0, 4).forEach((ph, idx) => {
-    const py = y + 51 + idx * 28;
-    ctx.font = getCondensedFont(700, 27);
+    const py = y + 66 + idx * 27;
+    ctx.font = getCondensedFont(700, 26);
     const numW = Math.max(1, ctx.measureText(ph).width);
     const numScaleX = Math.max(0.85, Math.min(2.2, (yellowW - 12) / numW));
     ctx.save();
@@ -560,30 +571,34 @@ export async function generateBiltyPdfBlob(
   });
   ctx.direction = 'rtl';
 
-  // Paired Double-Bordered Rounded Rectangle Stickers (Red 43 Group Top + Green 24hr Service Bottom)
-  const drawDoubleSticker = (
+  // Paired Double-Bordered Egg/Oval Stamps (Red 43 Group Top + Green 24hr Service Bottom)
+  const drawDoubleOvalStamp = (
     sx: number,
     sy: number,
     sw: number,
     sh: number,
     bgColor: string
   ) => {
+    const cxOval = sx + sw / 2;
+    const cyOval = sy + sh / 2;
+    const rx = sw / 2 - 2;
+    const ry = sh / 2 - 2;
     ctx.save();
     ctx.strokeStyle = bgColor;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.roundRect(sx + 1.5, sy + 1.5, sw - 3, sh - 3, 9);
+    ctx.ellipse(cxOval, cyOval, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = bgColor;
     ctx.beginPath();
-    ctx.roundRect(sx + 4, sy + 4, sw - 8, sh - 8, 6);
+    ctx.ellipse(cxOval, cyOval, rx - 4, ry - 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(sx + 4.5, sy + 4.5, sw - 9, sh - 9, 6);
+    ctx.ellipse(cxOval, cyOval, rx - 4.8, ry - 4.8, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   };
@@ -592,8 +607,8 @@ export async function generateBiltyPdfBlob(
   const stickerH = (bannerBoxH - stickerGap) / 2; // 84px each
   const badgeCx = innerX + badgeColW / 2;
 
-  // Top Sticker: 43 گروپ قلندر پاک زندہ باد (Red)
-  drawDoubleSticker(innerX, y, badgeColW, stickerH, '#dc2626');
+  // Top Oval Badge: 43 گروپ قلندر پاک زندہ باد (Red)
+  drawDoubleOvalStamp(innerX, y, badgeColW, stickerH, '#dc2626');
   const groupText = (st.groupBadgeUrdu || '').trim();
   const groupParts = groupText.startsWith('43 گروپ')
     ? ['43 گروپ', groupText.slice('43 گروپ'.length).trim()]
@@ -603,29 +618,29 @@ export async function generateBiltyPdfBlob(
   if (groupParts.length === 2) {
     ctx.font = getNastaliqFont(700, 14);
     ctx.fillText(groupParts[0], badgeCx, y + stickerH / 2 - 14);
-    ctx.font = getNastaliqFont(700, 12.2);
+    ctx.font = getNastaliqFont(700, 11.8);
     ctx.fillText(
-      fitText(ctx, groupParts[1], badgeColW - 18),
+      fitText(ctx, groupParts[1], badgeColW - 28),
       badgeCx,
-      y + stickerH / 2 + 13
+      y + stickerH / 2 + 12
     );
   } else {
     ctx.font = getNastaliqFont(700, 13.5);
     ctx.fillText(
-      fitText(ctx, groupText, badgeColW - 18),
+      fitText(ctx, groupText, badgeColW - 28),
       badgeCx,
       y + stickerH / 2
     );
   }
 
-  // Bottom Sticker: 24 گھنٹے سروس (Green, equal height)
+  // Bottom Oval Badge: 24 گھنٹے سروس (Green, equal height)
   const sy2 = y + stickerH + stickerGap;
-  drawDoubleSticker(innerX, sy2, badgeColW, stickerH, '#0f7a38');
+  drawDoubleOvalStamp(innerX, sy2, badgeColW, stickerH, '#0f7a38');
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.font = getCleanDataFont(700, 22);
+  ctx.font = getCleanDataFont(700, 21.5);
   ctx.fillText('24', badgeCx, sy2 + stickerH / 2 - 13);
-  ctx.font = getNastaliqFont(700, 13.5);
+  ctx.font = getNastaliqFont(700, 13);
   ctx.fillText('گھنٹے سروس', badgeCx, sy2 + stickerH / 2 + 14);
 
   y += bannerBoxH + 14;
@@ -778,10 +793,10 @@ export async function generateBiltyPdfBlob(
   y += 26;
 
   // ── FULL-HEIGHT 6-COLUMN GREEN CONSIGNMENT TABLE FILLING A4 PORTRAIT ──
-  const footerH = 202;
-  const footerY = H - 14 - footerH; // 1538px
+  const footerH = 208;
+  const footerY = H - 14 - footerH; // 1532px
   const headerH = 48;
-  const bodyH = Math.max(460, footerY - 12 - y - headerH); // ~1162px
+  const bodyH = Math.max(460, footerY - 12 - y - headerH);
 
   const totalFreight = Math.max(0, Number(bilty.freightAmount) || 0);
   const advanceVal = Math.max(0, Number(bilty.advancePaid) || 0);
@@ -831,22 +846,21 @@ export async function generateBiltyPdfBlob(
   ctx.lineWidth = 2.5;
   ctx.strokeRect(innerX, y, innerW, headerH + bodyH);
 
-  // Proportional Halftone Truck Watermark spanning Tadad through Kul Kiraya at 24% opacity
+  // Side-view halftone Mazda watermark centered across the entire 6-column table box
   if (truckCanvas) {
     ctx.save();
-    ctx.globalAlpha = 0.24;
-    const spanW = 120 + 374 + 110 + 156; // تعداد + تفصیل مال + وزن + کل کرایہ
+    ctx.globalAlpha = 0.23;
     const aspect = truckCanvas.width / Math.max(1, truckCanvas.height);
-    let drawW = spanW * 0.9;
+    let drawW = innerW * 0.74;
     let drawH = drawW / aspect;
-    const maxDrawH = bodyH * 0.86;
+    const maxDrawH = bodyH * 0.78;
     if (drawH > maxDrawH) {
       drawH = maxDrawH;
       drawW = drawH * aspect;
     }
-    const wmCenterX = rightEdge - spanW / 2;
+    const wmCenterX = innerX + innerW / 2;
     const wmX = wmCenterX - drawW / 2;
-    const wmY = y + headerH + (bodyH - drawH) / 2 - 10;
+    const wmY = y + headerH + (bodyH - drawH) / 2;
     ctx.drawImage(truckCanvas, wmX, wmY, drawW, drawH);
     ctx.restore();
   }
@@ -929,7 +943,7 @@ export async function generateBiltyPdfBlob(
     } else {
       ctx.font = getCleanDataFont(700, 24);
       ctx.textAlign = 'center';
-      const bottomClearance = idx === 1 ? 130 + remarksBandH : 130;
+      const bottomClearance = idx === 1 ? 150 + remarksBandH : 130;
       const maxGoodsLines = Math.max(1, Math.floor((bodyH - bottomClearance) / 42));
       const lines = wrapTextLines(ctx, col.val, col.w - 24, maxGoodsLines);
       lines.forEach((ln, li) => {
@@ -984,14 +998,14 @@ export async function generateBiltyPdfBlob(
     ctx.strokeRect(innerX, y, innerW, headerH + bodyH);
   }
 
-  // Motto + Manager Signature inside bottom of Tafseel Maal cell (+ optional Full-Width Remarks row directly above it)
+  // Motto + Permanent Blue Ballpoint Manager Signature inside bottom of Tafseel Maal cell (+ optional Full-Width Remarks row directly above it)
   const mottoClean = (st.mottoUrdu || '')
     .replace(/\s*[☆★]?\s*دستخط منیجر\s*$/, '')
     .trim();
   const mottoY = y + headerH + bodyH - 22;
 
   if (remarkLines.length > 0) {
-    const bandBottomY = mottoY - 20;
+    const bandBottomY = mottoY - 34;
     const bandTopY = bandBottomY - remarksBandH;
     const cellLeftX = tafseelCellRight - tafseelCellW;
 
@@ -1015,12 +1029,45 @@ export async function generateBiltyPdfBlob(
   }
 
   ctx.fillStyle = '#dc2626';
-  ctx.font = getNastaliqFont(700, 14.5);
+  ctx.font = getNastaliqFont(700, 12.5);
   ctx.textAlign = 'right';
   ctx.fillText(`${mottoClean} ★`, tafseelCellRight - 10, mottoY);
 
+  const sigLineLeft = tafseelCellRight - tafseelCellW + 10;
+  const sigLineW = 116;
+  const sigLineY = mottoY + 11;
+
+  ctx.fillStyle = '#dc2626';
+  ctx.font = getNastaliqFont(700, 12.5);
   ctx.textAlign = 'left';
-  ctx.fillText('دستخط منیجر ______', tafseelCellRight - tafseelCellW + 10, mottoY);
+  ctx.fillText('دستخط منیجر', sigLineLeft + sigLineW + 6, mottoY);
+
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(sigLineLeft, sigLineY);
+  ctx.lineTo(sigLineLeft + sigLineW, sigLineY);
+  ctx.stroke();
+
+  if (sigImg) {
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.drawImage(sigImg, sigLineLeft + 2, mottoY - 26, sigLineW - 4, 34);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(sigLineLeft + sigLineW / 2, mottoY - 8);
+  ctx.rotate(-0.07);
+  ctx.font = getNastaliqFont(700, 15.5);
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 0.55;
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = '#1d4ed8';
+  ctx.strokeText('زاہدان نصر وڑائچ', 0, 0);
+  ctx.fillText('زاہدان نصر وڑائچ', 0, 0);
+  ctx.restore();
 
   // ── FOOTER: TOP-RIGHT BOLD شرائط (BOLD 1 SENTENCE PER LINE) + FILLED PATRON BOX ──
   const patronW = 344;
@@ -1095,16 +1142,25 @@ export async function generateBiltyPdfBlob(
   ctx.textAlign = 'center';
   ctx.fillText(st.patronLabelUrdu, pCenter, footerY + 19);
 
-  // 2. Primary Name (شہزاد حیدر وڑائچ) — Unclipped, red with crisp white outline, fitted to width
-  ctx.font = getNastaliqFont(700, 29);
+  // 2. Primary Name (شہزاد حیدر وڑائچ) — Natural width bold Nastaliq without stretching, unclipped with white outline
+  ctx.font = getNastaliqFont(700, 30);
   const rawNameW = Math.max(1, ctx.measureText(st.patronNameUrdu).width);
-  const nameScaleX = Math.max(0.75, Math.min(1.5, (usablePatronW * 0.96) / rawNameW));
+  const nameScaleX =
+    rawNameW > usablePatronW * 0.96
+      ? Math.max(0.68, (usablePatronW * 0.96) / rawNameW)
+      : 1;
   ctx.save();
-  ctx.translate(pCenter, footerY + 56);
-  ctx.scale(nameScaleX, 1);
+  ctx.translate(pCenter, footerY + 58);
+  if (nameScaleX < 1) {
+    ctx.scale(nameScaleX, 1);
+  }
+  ctx.textAlign = 'center';
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4.2;
   ctx.lineJoin = 'round';
+  ctx.strokeText(st.patronNameUrdu, 0, 0);
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 0.65;
   ctx.strokeText(st.patronNameUrdu, 0, 0);
   ctx.fillStyle = '#dc2626';
   ctx.fillText(st.patronNameUrdu, 0, 0);
@@ -1120,7 +1176,7 @@ export async function generateBiltyPdfBlob(
       ? Math.max(0.5, (usablePatronW * 0.96) / rawUnionW)
       : 1;
   ctx.save();
-  ctx.translate(pCenter, footerY + 95);
+  ctx.translate(pCenter, footerY + 99);
   if (unionScaleX !== 1) ctx.scale(unionScaleX, 1);
   ctx.fillText(unionText, 0, 0);
   ctx.restore();
@@ -1132,7 +1188,7 @@ export async function generateBiltyPdfBlob(
   const rawPhoneW = Math.max(1, ctx.measureText(st.patronPhone).width);
   const phoneScaleX = Math.max(0.85, Math.min(1.75, (usablePatronW * 0.96) / rawPhoneW));
   ctx.save();
-  ctx.translate(pCenter, footerY + 135);
+  ctx.translate(pCenter, footerY + 139);
   ctx.scale(phoneScaleX, 1);
   ctx.fillText(st.patronPhone, 0, 0);
   ctx.restore();
@@ -1143,7 +1199,7 @@ export async function generateBiltyPdfBlob(
   ctx.font = getNastaliqFont(700, 13.2);
   const noteLines = wrapTextLines(ctx, st.patronNoteUrdu, usablePatronW, 2);
   noteLines.forEach((nl, ni) => {
-    ctx.fillText(nl, pCenter, footerY + 168 + ni * 18);
+    ctx.fillText(nl, pCenter, footerY + 172 + ni * 18);
   });
 
   return canvasesToPdfBlob([canvas], 'portrait', 'NONE');

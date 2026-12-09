@@ -1,4 +1,4 @@
-import truckWatermarkAsset from '../assets/images/truck_watermark_halftone_1795666136841.jpg';
+import truckWatermarkAsset from '../assets/images/mazda_side_watermark_1796807284244.jpg';
 
 // Shared vector & raster artwork for the Warraich Goods Samundri Official Bilty
 // Used consistently by both OfficialBiltySheet (React/Print) and pdfGenerator (300 DPI A4 PDF).
@@ -30,12 +30,21 @@ export const WHATSAPP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBo
   <path d="M16 5.5C10.2 5.5 5.5 10.2 5.5 16c0 2 .6 3.9 1.6 5.5L5.8 26.5l5.2-1.3c1.5.8 3.2 1.3 5 1.3 5.8 0 10.5-4.7 10.5-10.5S21.8 5.5 16 5.5zm5.4 14.9c-.2.6-1.3 1.2-1.8 1.3-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.7-3-1.3-5-4.4-5.1-4.6-.1-.2-1.2-1.6-1.2-3.1 0-1.5.8-2.2 1-2.5.3-.3.6-.3.8-.3h.6c.2 0 .5-.1.7.5.2.6.8 2 .9 2.2.1.2.1.4 0 .6-.1.2-.2.4-.4.6-.2.2-.3.4-.5.5-.2.2-.4.4-.2.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.8 1.8.3.2.5.1.7-.1.2-.2.8-1 1.1-1.3.2-.3.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.7.4.1.2.1.8-.1 1.4z" fill="#ffffff"/>
 </svg>`;
 
+export const MANAGER_PEN_SIGNATURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 42">
+  <path d="M188,16 C176,8 164,22 150,17 C139,13 130,22 118,19 C106,16 96,10 82,19 C70,26 56,14 42,20 C31,24 22,19 16,24" fill="none" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <path d="M174,10 C170,22 158,31 142,30 C116,29 76,27 20,35 C52,32 108,30 166,33" fill="none" stroke="#1d4ed8" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+  <path d="M128,8 C134,19 124,29 112,26" fill="none" stroke="#1e40af" stroke-width="1.45" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="159" cy="9" r="1.6" fill="#1d4ed8" opacity="0.9"/>
+  <circle cx="88" cy="11" r="1.4" fill="#1d4ed8" opacity="0.85"/>
+</svg>`;
+
 export function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 export const PAKISTAN_FLAG_DATA_URL = svgToDataUrl(PAKISTAN_FLAG_SVG);
 export const WHATSAPP_ICON_DATA_URL = svgToDataUrl(WHATSAPP_ICON_SVG);
+export const MANAGER_SIGNATURE_DATA_URL = svgToDataUrl(MANAGER_PEN_SIGNATURE_SVG);
 export const TRUCK_WATERMARK_URL = truckWatermarkAsset;
 
 const imageCache = new Map<string, HTMLImageElement>();
